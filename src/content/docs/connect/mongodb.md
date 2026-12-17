@@ -2,9 +2,9 @@
 title: Connect to MongoDB
 description: Connect DH Studio to MongoDB with a mongodb:// or mongodb+srv:// URL, or by hand, including auth source, TLS and replica sets.
 sidebarLabel: MongoDB
-order: 3
+order: 4
 appVersion: 0.5.6
-updated: 2026-10-16
+updated: 2026-12-17
 screenshot: true
 screenshotAlt: DH Studio's new connection form for MongoDB on the Connection tab, filled in with the name Shop, host db.example.com, port 27017, user app, a hidden password and the database shop.
 ---

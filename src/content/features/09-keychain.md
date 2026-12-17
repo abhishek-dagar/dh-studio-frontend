@@ -13,6 +13,8 @@ cards:
 engines:
   sqlite: { level: none, note: 'a file, no password' }
   postgresql: { level: full }
+  mysql: { level: full }
+  mariadb: { level: full }
   mongodb: { level: full }
   documentdb: { level: full }
 capabilities:

@@ -2,7 +2,7 @@
 featuresPage:
   # " · DH Studio" is not added here, so the title is written out in full.
   title: Features · DH Studio
-  description: Every DH Studio feature in detail, from the table grid to compare tables, and which of SQLite, PostgreSQL, MongoDB and Amazon DocumentDB each one works with.
+  description: Every DH Studio feature in detail, and which of SQLite, PostgreSQL, MySQL, MariaDB, MongoDB and Amazon DocumentDB each one works with.
 
   # The opener: an editor pane whose result is the support matrix.
   tab: features.sql

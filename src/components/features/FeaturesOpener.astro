@@ -11,7 +11,8 @@ import { levelIcon } from "./level-icons";
 // The features page opener (spec 0008, AC-2 to AC-4): an editor pane whose
 // comment line is the page's one h1, then the query, then its answer, a
 // feature by engine result grid. The grid is the page's one reveal; the page
-// script sets data-revealed once it loads. Below md the grid stacks (AC-3).
+// script sets data-revealed once it loads. Below lg the grid stacks (AC-3,
+// moved from md to lg by spec 0012 AC-5 so seven columns never scroll sideways).
 interface Props {
   copy: {
     readonly tab: string;
@@ -139,8 +140,59 @@ const status = `${matrix.rows.length} ${copy.statusRows} · ${matrix.columns.len
     vertical-align: top;
   }
 
-  /* Stacked, each feature name heads its block across both cell columns. */
-  @media (max-width: 47.99rem) {
+  /*
+   * The shared stack layout (result-grid.css) switches below md. Seven columns
+   * need more room, so the matrix also stacks from md up to lg (spec 0012,
+   * AC-5). These rules repeat only the parts of that layout this table uses.
+   */
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .support-grid.stack,
+    .support-grid.stack tbody,
+    .support-grid.stack caption {
+      display: block;
+    }
+
+    .support-grid.stack thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .support-grid.stack tbody tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem 1rem;
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .support-grid.stack tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .support-grid.stack tbody :is(td, th) {
+      display: block;
+      padding: 0;
+      border: 0;
+      text-align: start;
+    }
+
+    .support-grid.stack [data-label]::before {
+      content: attr(data-label);
+      content: attr(data-label) / '';
+      display: block;
+      color: var(--fg-muted);
+      font-family: var(--font-sans);
+      font-size: var(--text-caption);
+      font-weight: 500;
+    }
+  }
+
+  /* Stacked, each feature name heads its block across all its cell columns. */
+  @media (max-width: 63.99rem) {
     .support-grid.stack tbody th[scope="row"] {
       grid-column: 1 / -1;
     }

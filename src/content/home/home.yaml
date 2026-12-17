@@ -1,19 +1,19 @@
 # Home page copy (spec 0003). Edit freely; the schema in src/content.config.ts checks every field.
 home:
   meta:
-    title: DH Studio, a fast desktop client for SQLite, PostgreSQL, MongoDB and DocumentDB
-    description: A free, open source desktop app to browse, query and design SQLite, PostgreSQL, MongoDB and Amazon DocumentDB databases. For macOS, Windows and Linux.
+    title: DH Studio, a fast desktop client for SQLite, PostgreSQL, MySQL and MongoDB
+    description: A free, open source desktop app to browse, query and design SQLite, PostgreSQL, MySQL, MariaDB, MongoDB and Amazon DocumentDB. For macOS, Windows and Linux.
 
-  # The social card drawn at /og.png (spec 0004). Caps: comment 56, query 56, row 40, alt 160 characters.
+  # The social card drawn at /og.png (spec 0004). Caps: comment 56, query 56, row 56, alt 160 characters.
   card:
     comment: Every database, on one quiet desk.
     query: select engines from dh_studio;
-    row: SQLite, PostgreSQL, MongoDB, DocumentDB
-    alt: 'DH Studio in its editor look: the line "Every database, on one quiet desk." above a query whose result reads SQLite, PostgreSQL, MongoDB, DocumentDB.'
+    row: SQLite, PostgreSQL, MySQL, MariaDB, MongoDB, DocumentDB
+    alt: 'DH Studio in its editor look: "Every database, on one quiet desk." above a query whose result reads SQLite, PostgreSQL, MySQL, MariaDB, MongoDB, DocumentDB.'
 
   hero:
     headline: Every database, on one quiet desk.
-    subline: DH Studio is a fast native desktop client for SQLite, PostgreSQL, MongoDB and Amazon DocumentDB. Browse tables like a spreadsheet, write SQL with a real editor, and keep saved passwords encrypted on your computer.
+    subline: DH Studio is a fast native desktop client for SQLite, PostgreSQL, MySQL, MariaDB, MongoDB and Amazon DocumentDB. Browse tables like a spreadsheet, write SQL with a real editor, and keep saved passwords encrypted on your computer.
     openSource: Free and open source under the Apache 2.0 license.
     viewSource: View source on GitHub
 
@@ -56,6 +56,9 @@ home:
   engines:
     heading: Works with the databases you already run
     hub: dh_studio
+    # Below lg the diagram draws the first three engines in full and lists the rest
+    # by icon and name in one box headed `+N <more>`.
+    more: more engines
     rows:
       - name: SQLite
         icon: sqlite
@@ -70,6 +73,20 @@ home:
           - { name: host, type: any }
           - { name: password, type: encrypted }
           - { name: schemas, type: all }
+      - name: MySQL
+        icon: mysql
+        what: Local or remote, over TLS or an SSH tunnel.
+        fields:
+          - { name: version, type: 8.0+ }
+          - { name: port, type: '3306' }
+          - { name: password, type: encrypted }
+      - name: MariaDB
+        icon: mariadb
+        what: The same form as MySQL, with MariaDB's dialect.
+        fields:
+          - { name: version, type: 10.6+ }
+          - { name: port, type: '3306' }
+          - { name: server, type: detected }
       - name: MongoDB
         icon: mongodb
         what: Collections as rows, nested fields you can expand.

@@ -64,6 +64,8 @@ const home = defineCollection({
     engines: z.object({
       heading: z.string(),
       hub: z.string().min(1).max(16),
+      /** After `+N` in the stacked diagram's last box (below lg), for example `more engines`. */
+      more: z.string().min(1).max(20),
       rows: z
         .array(
           z.object({

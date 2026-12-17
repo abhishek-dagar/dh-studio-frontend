@@ -13,6 +13,8 @@ cards:
 engines:
   sqlite: { level: full }
   postgresql: { level: full }
+  mysql: { level: full }
+  mariadb: { level: full }
   mongodb: { level: none, note: no fixed schema }
   documentdb: { level: none, note: no fixed schema }
 capabilities:

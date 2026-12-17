@@ -8,6 +8,8 @@ alt: The query console for the ProjectPilot database holding a find on managers 
 engines:
   sqlite: { level: none, note: SQL in the SQL editor }
   postgresql: { level: none, note: SQL in the SQL editor }
+  mysql: { level: none, note: SQL in the SQL editor }
+  mariadb: { level: none, note: SQL in the SQL editor }
   mongodb: { level: full }
   documentdb: { level: full }
 capabilities:

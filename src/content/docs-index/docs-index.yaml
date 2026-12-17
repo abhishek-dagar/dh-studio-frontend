@@ -4,7 +4,7 @@
 docsIndex:
   meta:
     title: Docs · DH Studio
-    description: Guides for DH Studio. Install it on macOS, Windows or Linux, connect to SQLite, PostgreSQL or MongoDB, and learn the shortcuts.
+    description: Guides for DH Studio. Install it on macOS, Windows or Linux, connect to SQLite, PostgreSQL, MySQL, MariaDB, MongoDB or Amazon DocumentDB, and learn shortcuts.
 
   # The editor pane that opens /docs/. `comment` is the page's h1, after the `--` marker.
   opener:
@@ -27,6 +27,7 @@ docsIndex:
       links:
         - { label: SQLite, href: /docs/connect/sqlite/ }
         - { label: PostgreSQL, href: /docs/connect/postgresql/ }
+        - { label: MySQL and MariaDB, href: /docs/connect/mysql/ }
         - { label: MongoDB, href: /docs/connect/mongodb/ }
     - title: Learn the shortcuts
       text: Run queries, open the command palette and save without reaching for the mouse.
