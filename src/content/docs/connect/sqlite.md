@@ -4,9 +4,9 @@ description: Open a SQLite database file in DH Studio, name the connection, and 
 sidebarLabel: SQLite
 order: 1
 appVersion: 0.5.6
-updated: 2026-10-16
+updated: 2026-12-17
 screenshot: true
-screenshotAlt: DH Studio's new connection form for SQLite on the Connection tab, named Shop (local), with the file /Users/you/data/shop.db chosen and an Open button.
+screenshotAlt: DH Studio's new connection form for SQLite on the Connection tab, named Shop (local), with the file /Users/Shared/data/shop.db chosen and an Open button.
 ---
 
 ## Open the file

@@ -4,7 +4,7 @@ description: The folder where DH Studio keeps saved connections, encrypted passw
 sidebarLabel: Where your data lives
 order: 2
 appVersion: 0.5.6
-updated: 2026-10-16
+updated: 2026-12-17
 screenshot: true
 screenshotAlt: A macOS Finder window in list view on the com.dh-studio.dev folder, showing the files DH Studio keeps there.
 ---
