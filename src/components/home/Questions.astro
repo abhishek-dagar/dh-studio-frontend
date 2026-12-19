@@ -8,7 +8,7 @@ import Tok from '../editor/Tok.astro';
 import Container from '../ui/Container.astro';
 import Section from '../ui/Section.astro';
 
-// The questions table (spec 0003, AC-21): every answer visible in a real
+// The questions table (spec 0003, AC-21; six questions since spec 0014.3, AC-4): every answer visible in a real
 // table, one row per `faq` entry, so the page keeps its result set voice.
 // No island. Below md each row stacks the question above its answer.
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
     readonly id: string;
     readonly question: string;
     readonly answer: string;
-    /** A site page that says more, after the answer (spec 0007, AC-12). */
+    /** A page that says more, after the answer (spec 0007, AC-12): a site path, a Home anchor or a GitHub page. */
     readonly link?: { readonly label: string; readonly href: string };
   }[];
 }

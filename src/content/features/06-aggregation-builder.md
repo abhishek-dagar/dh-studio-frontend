@@ -11,7 +11,6 @@ engines:
   mysql: { level: none, note: use the query builder }
   mariadb: { level: none, note: use the query builder }
   mongodb: { level: full }
-  documentdb: { level: full }
 capabilities:
   - title: Stages as cards
     text: Add, reorder and remove stages, and fill each one in with a form or as JSON.

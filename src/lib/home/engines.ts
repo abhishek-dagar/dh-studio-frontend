@@ -2,8 +2,12 @@
 // Engines.astro only maps the result to grid placement and anchor names, and
 // adding an engine to the content never touches the component.
 
-/** The icon keys an engine row may name; each one has an icon in Engines.astro. */
-export const ENGINE_ICONS = ['sqlite', 'postgresql', 'mysql', 'mariadb', 'mongodb', 'documentdb'] as const;
+/**
+ * The icon keys an engine in src/content/engines/engines.yaml may name; each one
+ * has an SVG in editor/engine-icons.ts. Only the icon registry: which engines exist
+ * is the engine file's job (spec 0013).
+ */
+export const ENGINE_ICONS = ['sqlite', 'postgresql', 'mysql', 'mariadb', 'mongodb'] as const;
 
 export type EngineIcon = (typeof ENGINE_ICONS)[number];
 

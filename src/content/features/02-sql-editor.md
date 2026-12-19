@@ -3,19 +3,18 @@ order: 2
 title: Write SQL with a real editor
 tab: SQL editor
 home: true
+icon: square-terminal
+proof:
+  - src/features/query-editor/components/editor-tab.tsx
 image: ../../assets/screenshots/sql-editor.png
 imageLight: ../../assets/screenshots/sql-editor-light.png
 alt: A query tab in the SQL editor holding three statements, a select, an update and a select with a subquery, each with a run button in the gutter
-cards:
-  - { kind: autocomplete, x: '-4%', y: '48%', width: '25%' }
-  - { kind: queryResult, x: '62%', y: '82%', width: '34%' }
 engines:
   sqlite: { level: full }
   postgresql: { level: full }
   mysql: { level: full }
   mariadb: { level: full }
   mongodb: { level: full, note: as the query console }
-  documentdb: { level: full, note: as the query console }
 capabilities:
   - title: Syntax colors
     text: Keywords, strings and numbers are colored as you type, so a long query stays readable.

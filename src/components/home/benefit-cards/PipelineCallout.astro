@@ -1,0 +1,35 @@
+---
+import PopupCard from '../../editor/PopupCard.astro';
+
+// MongoDB, but familiar: documents through each stage, the counts the stages in
+// mongo-aggregation.png show (80, 160, 16). Decorative.
+interface Props {
+  position: { readonly x: string; readonly y: string; readonly width: string };
+}
+
+const { position } = Astro.props;
+
+const stages = [
+  { name: '$match', count: 80 },
+  { name: '$unwind', count: 160 },
+  { name: '$group', count: 16 },
+] as const;
+const most = Math.max(...stages.map((stage) => stage.count));
+---
+
+<PopupCard position={position} class="benefit-callout">
+  <p class="m-0 px-2 pt-1 pb-1.5 font-medium">Documents per stage</p>
+  <ul class="m-0 flex list-none flex-col gap-1 border-t border-line p-0 px-2 pt-1.5 pb-1">
+    {
+      stages.map((stage) => (
+        <li class="grid grid-cols-[4.5em_1fr_2.5em] items-center gap-2">
+          <span class="font-mono text-syntax-keyword">{stage.name}</span>
+          <span class="h-1.5 rounded-pill bg-wash">
+            <span class="block h-full rounded-pill bg-line-strong" style={`width: ${(stage.count / most) * 100}%`} />
+          </span>
+          <span class="text-right font-mono">{stage.count}</span>
+        </li>
+      ))
+    }
+  </ul>
+</PopupCard>

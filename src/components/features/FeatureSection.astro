@@ -1,7 +1,7 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import { featureSlug } from '../../lib/features/slug';
-import type { EngineIcon } from '../../lib/home/engines';
+import type { EngineColumn } from '../../lib/engines/views';
 import { cardComponents } from '../home/cards';
 import FeatureShot from '../home/FeatureShot.astro';
 import EngineLine from './EngineLine.astro';
@@ -12,7 +12,7 @@ import EngineLine from './EngineLine.astro';
 // the matrix, the index and Home all link to.
 interface Props {
   entry: CollectionEntry<'features'>;
-  engines: readonly { readonly name: string; readonly icon: EngineIcon }[];
+  engines: readonly EngineColumn[];
   copy: {
     readonly worksWith: string;
     readonly lineNotes: { readonly partial: string; readonly none: string };

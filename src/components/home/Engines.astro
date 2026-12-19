@@ -1,8 +1,8 @@
 ---
 import ChevronDown from '@lucide/astro/icons/chevron-down';
-import { compactSplit, diagramLayout, type EngineIcon } from '../../lib/home/engines';
+import { compactSplit, diagramLayout } from '../../lib/home/engines';
 import DiagramTable from '../editor/DiagramTable.astro';
-import { engineIcons } from '../editor/engine-icons';
+import { engineIcon } from '../editor/engine-icons';
 import EditorPane from '../editor/EditorPane.astro';
 import Container from '../ui/Container.astro';
 import Section from '../ui/Section.astro';
@@ -12,7 +12,8 @@ import Section from '../ui/Section.astro';
 // schema designer. No island and no JavaScript. The meaning lives in the list
 // (each engine's name and sentence); the hub, the field rows and the lines are
 // decoration. Placement comes from `diagramLayout`, so adding an engine is a
-// content change only (plus its icon in editor/engine-icons.ts).
+// content change only (plus its icon in editor/engine-icons.ts). Names, icons and
+// order come from src/content/engines/engines.yaml (spec 0013, AC-5).
 //
 // Below lg the diagram stacks, so only the first engines are drawn in full and
 // the rest fold into one `+N` box at the end of the spine. The box is a native
@@ -26,7 +27,7 @@ interface Props {
     readonly more: string;
     readonly rows: readonly {
       readonly name: string;
-      readonly icon: EngineIcon;
+      readonly icon: string;
       readonly what: string;
       readonly fields: readonly { readonly name: string; readonly type: string }[];
     }[];
@@ -74,7 +75,7 @@ const lineParts = ['hub', 'lane', 'engine'] as const;
         <ul class="engines-list" role="list" aria-label="Engines">
           {
             placed.map(({ row, place }, index) => {
-              const Icon = engineIcons[row.icon];
+              const Icon = engineIcon(row.icon);
               return (
                 <li
                   class="engines-item"
@@ -110,7 +111,7 @@ const lineParts = ['hub', 'lane', 'engine'] as const;
                 </summary>
                 <ul class="engines-more-list" role="list">
                   {more.map((row) => {
-                    const Icon = engineIcons[row.icon];
+                    const Icon = engineIcon(row.icon);
                     return (
                       <li class="diagram-table-row">
                         <Icon aria-hidden="true" />

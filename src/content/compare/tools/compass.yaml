@@ -1,0 +1,68 @@
+# MongoDB Compass facts (spec 0011). Every cell says only what its official source
+# says on its checked date. Recheck every release or two, or when the build warns.
+name: MongoDB Compass
+edition: null
+order: 4
+self: false
+site: https://www.mongodb.com/products/tools/compass
+
+note:
+  wins: Made by MongoDB itself, and free.
+  differs: Compass works only with MongoDB and applies edits one document at a time; DH Studio also covers SQL databases and holds edits across the grid until you review and Apply.
+  bestFor: You only use MongoDB and want MongoDB's own tool.
+
+sources:
+  - id: product
+    title: MongoDB Compass product page
+    url: https://www.mongodb.com/products/tools/compass
+  - id: repo
+    title: MongoDB Compass on GitHub
+    url: https://github.com/mongodb-js/compass
+  - id: modify
+    title: Modify documents (Compass docs)
+    url: https://www.mongodb.com/docs/compass/current/documents/modify/
+  # devDependencies: "electron", and "run-compiled": "electron ."
+  - id: packageJson
+    title: Compass package.json (official repo)
+    url: https://github.com/mongodb-js/compass/blob/main/packages/compass/package.json
+  # "To download and install MongoDB Compass, select your operating system": Windows, macOS, Linux.
+  - id: install
+    title: Download and install Compass (Compass docs)
+    url: https://www.mongodb.com/docs/compass/current/install/
+
+cells:
+  mongodb:
+    level: 'yes'
+    text: Yes, it is a MongoDB tool
+    source: product
+    checked: 2026-12-17
+  price:
+    level: 'yes'
+    text: Free
+    source: product
+    checked: 2026-12-17
+  license:
+    level: partly
+    text: Source available (SSPL)
+    source: repo
+    checked: 2026-12-17
+  edits:
+    level: partly
+    text: One document at a time, then Update
+    source: modify
+    checked: 2026-12-17
+  databases:
+    level: info
+    text: MongoDB only
+    source: product
+    checked: 2026-12-17
+  builtOn:
+    level: info
+    text: Electron
+    source: packageJson
+    checked: 2026-12-17
+  platforms:
+    level: info
+    text: macOS, Windows, Linux
+    source: install
+    checked: 2026-12-17

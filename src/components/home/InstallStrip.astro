@@ -1,0 +1,55 @@
+---
+import Container from '../ui/Container.astro';
+import Section from '../ui/Section.astro';
+import { InstallStrip } from '../../islands/InstallStrip';
+import type { InstallCopy } from '../../lib/home/download';
+
+// Home section 2, right under the hero (spec 0014.1): the heading and note are
+// static Astro, the tabs and Copy are the InstallStrip island.
+interface Props {
+  install: InstallCopy;
+}
+
+const { install } = Astro.props;
+---
+
+<Section id="install" labelledby="install-heading">
+  <Container>
+    <div class="flex max-w-3xl flex-col gap-6">
+      <div class="flex max-w-(--width-prose) flex-col gap-2">
+        <h2 id="install-heading" class="text-h2">{install.heading}</h2>
+        <p class="text-fg-muted">{install.note}</p>
+      </div>
+      <InstallStrip client:visible copy={install} />
+    </div>
+  </Container>
+</Section>
+
+<style is:global>
+  /*
+   * With JavaScript (html[data-js], set by the head script) the strip is tabs:
+   * each panel's own heading is hidden, since its tab names it. Without
+   * JavaScript (AC-5) the tab list and Copy buttons go, and both panels show
+   * stacked under their headings. Tailwind's preflight hides [hidden] with
+   * !important in the base layer, and a layered !important beats an unlayered
+   * one, so the rule that shows a hidden panel sits in that same layer.
+   */
+  html[data-js] .install-strip-panel-heading {
+    display: none;
+  }
+
+  html:not([data-js]) .install-strip-tabs,
+  html:not([data-js]) .install-strip-panel [data-install-copy] {
+    display: none;
+  }
+
+  @layer base {
+    html:not([data-js]) .install-strip-panel[hidden] {
+      display: flex !important;
+    }
+  }
+
+  html:not([data-js]) .install-strip-panel + .install-strip-panel {
+    margin-block-start: 1rem;
+  }
+</style>

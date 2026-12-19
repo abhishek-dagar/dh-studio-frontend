@@ -11,7 +11,6 @@ engines:
   mysql: { level: none, note: SQL in the SQL editor }
   mariadb: { level: none, note: SQL in the SQL editor }
   mongodb: { level: full }
-  documentdb: { level: full }
 capabilities:
   - title: Shell syntax
     text: Write db.collection.find, updateMany and the rest the way the MongoDB shell reads them.

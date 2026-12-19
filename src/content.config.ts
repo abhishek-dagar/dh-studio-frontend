@@ -2,7 +2,10 @@ import { defineCollection } from 'astro:content';
 import { GITHUB_TOKEN, VERCEL_ENV } from 'astro:env/server';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { parse as parseYaml } from 'yaml';
+import { CELL_LEVELS, COMPARE_ROWS } from './lib/compare/model';
 import { NOTE_MAX, SUPPORT_LEVELS } from './lib/features/support';
+import { duplicateIds, ENGINES_FILE } from './lib/engines/rules';
 import { ENGINE_ICONS } from './lib/home/engines';
 import { releasesLoader } from './lib/release/loader';
 import { CARD_LIMITS } from './lib/seo/card';
@@ -21,11 +24,18 @@ const home = defineCollection({
       row: z.string().min(1).max(CARD_LIMITS.row),
       alt: z.string().min(1).max(CARD_LIMITS.alt),
     }),
+    // The hero (spec 0014, Content shape): headline, subhead, actions, trust line and video text.
     hero: z.object({
-      headline: z.string(),
-      subline: z.string(),
-      openSource: z.string(),
-      viewSource: z.string(),
+      headline: z.string().min(1),
+      subline: z.string().min(1),
+      trust: z.array(z.string().min(1)).min(1).max(4),
+      star: z.string().min(1),
+      allSystems: z.string().min(1),
+      video: z.object({
+        description: z.string().min(1),
+        pause: z.string().min(1),
+        play: z.string().min(1),
+      }),
     }),
     query: z.object({
       otherComment: z.string(),
@@ -60,7 +70,9 @@ const home = defineCollection({
       copyFailed: z.string(),
     }),
     // The engines schema diagram (spec 0003, AC-17, AC-24). The caps keep every
-    // diagram row on one line; one icon per engine names its hub row and anchors.
+    // diagram row on one line. Each row is keyed by an engine id in
+    // src/content/engines/engines.yaml, which gives its name and icon (spec 0013,
+    // AC-5); lib/engines/views.ts checks the rows match the on site engines.
     engines: z.object({
       heading: z.string(),
       hub: z.string().min(1).max(16),
@@ -69,8 +81,7 @@ const home = defineCollection({
       rows: z
         .array(
           z.object({
-            name: z.string(),
-            icon: z.enum(ENGINE_ICONS),
+            engine: z.string().min(1),
             what: z.string(),
             fields: z
               .array(z.object({ name: z.string().min(1).max(16), type: z.string().min(1).max(12) }))
@@ -79,15 +90,32 @@ const home = defineCollection({
           }),
         )
         .min(1)
-        .max(8)
-        .refine((rows) => new Set(rows.map((row) => row.icon)).size === rows.length, {
-          message: 'Each engine needs its own icon, because the icon key names its hub row.',
-        }),
+        .max(8),
     }),
     // `moreLink` starts each panel's link to its features page section (spec 0008, AC-8).
-    features: z.object({ heading: z.string(), moreLink: z.string().min(1) }),
+    // The benefits and the feature grid (spec 0014.2): the benefits heading is visually hidden.
+    benefits: z.object({ heading: z.string().min(1) }),
+    features: z.object({ heading: z.string().min(1), lead: z.string().min(1), moreLink: z.string().min(1), allLink: z.string().min(1) }),
+    // The short comparison (spec 0014.3, AC-1, AC-2): which compare files and rows Home shows.
+    // Cells come from src/content/compare/tools/, never from here.
+    comparison: z.object({
+      heading: z.string().min(1),
+      caption: z.string().min(1),
+      factHeader: z.string().min(1),
+      /** Hidden at the end of each cell link: "(source for DBeaver Community)". */
+      sourceLabel: z.string().includes('{tool}'),
+      /** "As of December 2026". */
+      asOf: z.string().min(1),
+      fullLink: z.string().min(1),
+      tools: z.array(z.string().min(1)).min(2).max(5),
+      rows: z
+        .array(z.object({ id: z.enum(COMPARE_ROWS), label: z.string().min(1) }))
+        .min(1)
+        .max(COMPARE_ROWS.length),
+    }),
     questions: z.object({ heading: z.string() }),
-    closing: z.object({ comment: z.string() }),
+    // The closing call (spec 0014.3, AC-6): the h2 comment line and the link to the install strip.
+    closing: z.object({ comment: z.string(), install: z.string().min(1) }),
   }),
 });
 
@@ -171,7 +199,107 @@ const featuresPage = defineCollection({
     indexLabel: text,
     statusRows: text,
     statusEngines: text,
+    // The line under the opener that links to the compare page (spec 0011, AC-9).
+    compare: z.object({ lead: text, link: text }),
+    // The engine picker, the query's where clause, like the compare page's (islands/WhereFilter.tsx).
+    filter: z.object({
+      label: text,
+      filterTitle: text,
+      column: text,
+      /** `{n}` is replaced by the number of engines picked. */
+      tools: text.includes('{n}'),
+      /** `{tools}` is replaced by the picked engine names. */
+      live: text.includes('{tools}'),
+      and: text,
+      keepOne: text,
+      search: text,
+      empty: text,
+    }),
   }),
+});
+
+// The compare page copy (spec 0011, Data model sketch). One entry, id `comparePage`.
+// `rows` fixes the seven fact rows and their order; a missing field fails the build.
+const comparePage = defineCollection({
+  loader: file('src/content/compare/compare-page.yaml'),
+  schema: z.object({
+    meta: z.object({ title: text, description: text }),
+    tab: text,
+    comment: text,
+    lead: text,
+    query: z.object({ lead: text, table: text }),
+    caption: text,
+    factHeader: text,
+    checkedPrefix: text,
+    issueLink: text,
+    levels: z.object({ yes: text, partly: text, no: text }),
+    statusRows: text,
+    statusTools: text,
+    picker: z.object({
+      label: text,
+      filterTitle: text,
+      column: text,
+      /** `{n}` is replaced by the number of tools picked. */
+      tools: text.includes('{n}'),
+      /** `{tools}` is replaced by the picked names. */
+      live: text.includes('{tools}'),
+      and: text,
+      always: text,
+      keepOne: text,
+      search: text,
+      empty: text,
+    }),
+    sourcesHeading: text,
+    sourceLabel: text,
+    checkedWord: text,
+    notes: z.object({
+      wins: text,
+      /** `{self}` is replaced by DH Studio's name. */
+      differs: text.includes('{self}'),
+      bestFor: text,
+      /** `{tool}` is replaced by the tool's name. */
+      site: text.includes('{tool}'),
+    }),
+    links: z.object({ lead: text, features: text, download: text }),
+    rows: z
+      .array(z.object({ id: z.enum(COMPARE_ROWS), label: text }))
+      .length(COMPARE_ROWS.length)
+      .refine((rows) => rows.every((row, index) => row.id === COMPARE_ROWS[index]), {
+        message: `rows lists each fact once, in this order: ${COMPARE_ROWS.join(', ')}.`,
+      }),
+  }),
+});
+
+// One fact file per tool (spec 0011, Data model sketch); the id is the file name.
+// Rules that span cells, sources and tools (AC-15) live in lib/compare/rules.ts,
+// so each message names the file and the field.
+const compareTools = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/compare/tools' }),
+  schema: z.object({
+    name: text,
+    edition: text.nullable(),
+    order: z.number().int(),
+    self: z.boolean(),
+    site: z.url(),
+    note: z.object({ wins: text, differs: text, bestFor: text }).optional(),
+    sources: z.array(
+      z.object({ id: text, title: text, url: z.string().optional(), path: z.string().optional() }),
+    ),
+    cells: z.record(
+      z.string(),
+      z.object({
+        level: z.enum(CELL_LEVELS),
+        text: z.string(),
+        source: z.string().nullable(),
+        checked: z.coerce.date(),
+      }),
+    ),
+  })
+    // Competitors carry a note (AC-7); DH Studio does not.
+    .refine((tool) => tool.self === (tool.note === undefined), {
+      message: 'A competitor needs a `note`; the self tool has none.',
+      path: ['note'],
+    }),
 });
 
 const launchTips = defineCollection({
@@ -183,26 +311,19 @@ const launchTips = defineCollection({
   }),
 });
 
-// The feature browser (spec 0003, AC-18 to AC-20). One Markdown file per
+// The features (spec 0003, AC-18 to AC-20; spec 0008). One Markdown file per
 // feature; the body is the benefit text. A missing screenshot is allowed here
-// and caught by the page, which fails a production build (AC-20).
+// and caught by the page, which fails a production build (AC-20). Home's grid
+// (spec 0014.2, AC-6, AC-7) lists the `home: true` entries.
 
-/** The popup cards drawn over screenshots, one component each in components/home/cards/. */
+/** The popup cards drawn over features page screenshots, one component each in components/home/cards/. */
 export const CARD_KINDS = [
   'filter',
-  'review',
-  'rowMenu',
   'autocomplete',
-  'queryResult',
   'column',
-  'relation',
-  'findTable',
   'join',
-  'cardOutput',
   'shortcut',
   'compare',
-  'connectionFields',
-  'connectionTest',
   'keychain',
   'pipelineStage',
   'shellResult',
@@ -222,11 +343,9 @@ const features = defineCollection({
       /** The same capture in the app's light theme, shown when the site is light. */
       imageLight: image().optional(),
       alt: z.string(),
-      /** Up to three cards; x, y and width are percentages of the screenshot, for example '54%'. */
-      cards: z.array(card).max(3).optional(),
       // The features page (spec 0008, AC-5, AC-10). The exact engine key set is a
-      // cross collection rule (home.yaml), so supportProblem checks it in the page.
-      /** One cell per `home.yaml` engine icon. */
+      // cross collection rule (engines.yaml, spec 0013 AC-6), so supportProblem checks it in the page.
+      /** One cell per on site engine id in src/content/engines/engines.yaml. */
       engines: z.record(
         z.string(),
         z.object({ level: z.enum(SUPPORT_LEVELS), note: z.string().min(1).max(NOTE_MAX).optional() }),
@@ -235,13 +354,41 @@ const features = defineCollection({
       capabilities: z.array(z.object({ title: z.string().min(1).max(40), text: z.string().min(1).max(140) })).min(2).max(6),
       /** The one card over the screenshot on the features page. */
       pageCard: card.optional(),
-      /** Whether Home's feature browser lists it (spec 0008, AC-14). The features page lists every entry. */
+      /** Whether Home's feature grid lists it (spec 0014.2, AC-6). The features page lists every entry. */
       home: z.boolean().default(false),
+      /** The grid card's lucide icon, by its kebab case name (`square-terminal`), imported in components/home/grid/feature-icons.ts. Required with `home: true`. */
+      icon: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'a lucide icon name in kebab case, for example square-terminal').optional(),
+      /** App repo paths that prove the card's claim (spec 0014.2, AC-10). Never rendered. Required with `home: true`. */
+      proof: z.array(z.string().min(1)).min(1).optional(),
     })
-    // Home cards on a page only entry would never render (AC-10).
-    .refine((entry) => entry.home || entry.cards === undefined, {
-      message: '`cards` are Home cards, and this entry is not on Home (`home: true`). Use `pageCard` for the features page.',
-      path: ['cards'],
+    // A Home card needs its icon and its proof (spec 0014.2, AC-7).
+    .refine((entry) => !entry.home || (entry.icon !== undefined && entry.proof !== undefined), {
+      message: 'A feature on Home (`home: true`) needs an `icon` (a lucide icon name) and a `proof` list of app repo paths.',
+      path: ['home'],
+    }),
+});
+
+// The Home benefits (spec 0014.2, AC-1 to AC-5). One Markdown file per benefit;
+// the body is the benefit text. A missing picture is allowed here and caught by
+// the page, which shows a placeholder or fails a production build (AC-4).
+const benefits = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/benefits' }),
+  schema: ({ image }) =>
+    z.object({
+      order: z.number().int(),
+      /** A short label above the title, `text-caption` in `--fg-muted`. */
+      eyebrow: z.string().min(1).max(32),
+      title: z.string().min(1),
+      /** Two or three short points restating what the body claims; same proof applies. */
+      points: z.array(z.string().min(1).max(48)).min(2).max(3),
+      image: image().optional(),
+      /** The same capture in the app's light theme. Optional: the dark one shows in both themes. */
+      imageLight: image().optional(),
+      alt: z.string().min(1),
+      /** A docs page that says more. Dropped, and logged, until that page exists (AC-5). */
+      link: z.object({ label: z.string().min(1), href: z.string().startsWith('/docs/') }).optional(),
+      /** App repo paths that prove the benefit (AC-10). Never rendered. */
+      proof: z.array(z.string().min(1)).min(1),
     }),
 });
 
@@ -253,7 +400,10 @@ const faq = defineCollection({
     order: z.number().int(),
     question: z.string(),
     /** A site page that says more, shown after the answer (spec 0007, AC-12). */
-    link: z.object({ label: text, href: z.string().startsWith('/') }).optional(),
+    /** A site page (`/`), an anchor on Home (`#`), or a GitHub page (`{repo}/...`, filled from repoUrl). */
+    link: z
+      .object({ label: text, href: z.string().regex(/^(\/|#|\{repo\}\/)/, 'starts with /, # or {repo}/') })
+      .optional(),
   }),
 });
 
@@ -342,6 +492,10 @@ const docs = defineCollection({
     /** Connect and app guides only; needs a `{screenshot}` line and its pair in src/assets/screenshots/docs/ (spec 0010). */
     screenshot: z.boolean().default(false),
     screenshotAlt: text.optional(),
+    /** Extra pictures placed by `{screenshot:<name>}` lines, name to alt (spec 0015). */
+    shots: z
+      .record(z.string().regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/, 'a shot name is lowercase words joined by single hyphens'), text)
+      .optional(),
   }),
 });
 
@@ -354,8 +508,21 @@ const docsIndex = defineCollection({
   schema: z.object({
     meta: z.object({ title: text, description: text }),
     opener: z.object({ tab: text, comment: text, query: z.array(text).min(1) }),
+    // Each step lists its links, or sets `engineGuides: true` to get one link per
+    // engine guide from src/content/engines/engines.yaml (spec 0013, AC-8).
     gettingStarted: z
-      .array(z.object({ title: text, text, links: z.array(z.object({ label: text, href: docsPath })).min(1) }))
+      .array(
+        z
+          .object({
+            title: text,
+            text,
+            links: z.array(z.object({ label: text, href: docsPath })).min(1).optional(),
+            engineGuides: z.literal(true).optional(),
+          })
+          .refine((step) => (step.links === undefined) !== (step.engineGuides === undefined), {
+            message: 'A getting started step has either `links` or `engineGuides: true`, not both.',
+          }),
+      )
       .length(3),
     groups: z
       .array(z.object({ key: z.enum(DOCS_GROUP_KEYS), label: text, description: text, order: z.number().int() }))
@@ -404,14 +571,54 @@ const shortcuts = defineCollection({
   }),
 });
 
+// The one engine list every page reads (spec 0013, AC-4). File order is display
+// order. The parser rejects a duplicate `id`, and lib/engines/rules.ts checks
+// the set (a repeated `appKind`, an on site engine with no icon) when pages load it.
+const engines = defineCollection({
+  // getCollection sorts by id, so each entry carries its place in the file.
+  loader: file('src/content/engines/engines.yaml', {
+    parser: (text) => {
+      const entries = parseYaml(text) as readonly Record<string, unknown>[];
+      const repeated = duplicateIds(entries.map((entry) => String(entry['id'])));
+      if (repeated.length > 0) throw new Error(`[engines] ${ENGINES_FILE} repeats the id ${repeated.join(', ')}; each engine id appears once.`);
+      return entries.map((entry, position) => ({ ...entry, position }));
+    },
+  }),
+  schema: z.object({
+    /** Set by the parser: the entry's place in the file, which is display order. */
+    position: z.number().int(),
+    name: text,
+    /** The app's DbKind serde value, for example `postgres`. */
+    appKind: z.string().regex(/^[a-z]+$/, 'appKind is the app DbKind value, lowercase letters only'),
+    /** An `engineIcons` key; `ENGINE_ICONS` and `engineIcons` must cover the same keys, so every icon has an SVG. */
+    icon: z.enum(ENGINE_ICONS).optional(),
+    guide: docsPath.endsWith('/').optional(),
+    onSite: z.boolean().default(true),
+    compatible: z
+      .array(
+        z.object({
+          name: text,
+          short: text,
+          appKind: z.string().regex(/^[a-z]+$/, 'appKind is the app DbKind value, lowercase letters only'),
+          guide: docsPath.endsWith('/').optional(),
+        }),
+      )
+      .default([]),
+  }),
+});
+
 export const collections = {
+  engines,
   home,
   download,
   notFound,
   privacy,
   launchTips,
   features,
+  benefits,
   featuresPage,
+  comparePage,
+  compareTools,
   faq,
   releases,
   changelog,

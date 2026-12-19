@@ -1,10 +1,9 @@
 ---
-import { sqlTokens } from "../../lib/changelog/sql";
+import { WhereFilter } from "../../islands/WhereFilter";
 import type { SupportMatrix } from "../../lib/features/support";
 import { resultGridClass } from "../../lib/ui/result";
 import EditorLine from "../editor/EditorLine.astro";
 import EditorPane from "../editor/EditorPane.astro";
-import Tok from "../editor/Tok.astro";
 import Link from "../ui/Link.astro";
 import { levelIcon } from "./level-icons";
 
@@ -13,6 +12,8 @@ import { levelIcon } from "./level-icons";
 // feature by engine result grid. The grid is the page's one reveal; the page
 // script sets data-revealed once it loads. Below lg the grid stacks (AC-3,
 // moved from md to lg by spec 0012 AC-5 so seven columns never scroll sideways).
+// Columns are the on site engines in engines.yaml order; an engine with compatible
+// engines adds a muted second line, "Amazon DocumentDB too" (spec 0013, AC-6).
 interface Props {
   copy: {
     readonly tab: string;
@@ -26,22 +27,30 @@ interface Props {
     };
     readonly statusRows: string;
     readonly statusEngines: string;
+    readonly filter: {
+      readonly label: string;
+      readonly filterTitle: string;
+      readonly column: string;
+      readonly tools: string;
+      readonly live: string;
+      readonly and: string;
+      readonly keepOne: string;
+      readonly search: string;
+      readonly empty: string;
+    };
   };
   matrix: SupportMatrix;
 }
 
 const { copy, matrix } = Astro.props;
 
-// The query names the columns the grid below returns, in the same order.
-const keys = matrix.columns.map((column) => column.key).join(", ");
-const query = [`select feature, ${keys}`, "from features order by position;"];
 const status = `${matrix.rows.length} ${copy.statusRows} · ${matrix.columns.length} ${copy.statusEngines}`;
 ---
 
 <EditorPane tabs={[{ label: copy.tab, current: true }]}>
   <EditorLine size="h2">
     <h1>
-      <span class="features-comment" aria-hidden="true">--</span>
+      <span class="features-comment" aria-hidden="true">--</span>{' '}
       {copy.comment}
     </h1>
   </EditorLine>
@@ -50,19 +59,15 @@ const status = `${matrix.rows.length} ${copy.statusRows} · ${matrix.columns.len
       <span aria-hidden="true">-- </span>{copy.lead}
     </p>
   </EditorLine>
-  {
-    query.map((line) => (
-      <EditorLine>
-        {sqlTokens(line).map((token) =>
-          token.kind === null ? (
-            token.text
-          ) : (
-            <Tok kind={token.kind}>{token.text}</Tok>
-          ),
-        )}
-      </EditorLine>
-    ))
-  }
+  {/* The query: select follows the engine pick, and its where clause is the picker (JavaScript only). */}
+  <WhereFilter
+    client:idle
+    items={matrix.columns.map((column) => ({ id: column.key, name: column.name }))}
+    copy={copy.filter}
+    scope="features"
+    param="engine"
+    query={{ lead: "feature", table: "features", tail: "order by position" }}
+  />
 
   <table
     slot="result"
@@ -77,8 +82,11 @@ const status = `${matrix.rows.length} ${copy.statusRows} · ${matrix.columns.len
         <th scope="col" role="columnheader">feature</th>
         {
           matrix.columns.map((column) => (
-            <th scope="col" role="columnheader">
+            <th scope="col" role="columnheader" data-engine={column.key}>
               {column.name}
+              {column.also !== undefined && (
+                <span class="block text-caption font-normal text-fg-muted">{column.also}</span>
+              )}
             </th>
           ))
         }
@@ -96,7 +104,12 @@ const status = `${matrix.rows.length} ${copy.statusRows} · ${matrix.columns.len
             {row.cells.map((cell, index) => {
               const Icon = levelIcon(cell.level);
               return (
-                <td role="cell" data-label={matrix.columns[index]?.name}>
+                <td role="cell" data-label={matrix.columns[index]?.name} data-engine={matrix.columns[index]?.key}>
+                  {matrix.columns[index]?.also !== undefined && (
+                    <span class="support-also" aria-hidden="true">
+                      {matrix.columns[index]?.also}
+                    </span>
+                  )}
                   <span
                     class:list={[
                       "inline-flex items-center gap-1.5",
@@ -191,8 +204,21 @@ const status = `${matrix.rows.length} ${copy.statusRows} · ${matrix.columns.len
     }
   }
 
+  /* The second line of a stacked cell's label, like the header's: only where the grid stacks. */
+  .support-also {
+    display: none;
+  }
+
   /* Stacked, each feature name heads its block across all its cell columns. */
   @media (max-width: 63.99rem) {
+    .support-grid.stack .support-also {
+      display: block;
+      color: var(--fg-muted);
+      font-family: var(--font-sans);
+      font-size: var(--text-caption);
+      font-weight: 400;
+    }
+
     .support-grid.stack tbody th[scope="row"] {
       grid-column: 1 / -1;
     }

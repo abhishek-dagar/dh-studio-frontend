@@ -8,6 +8,7 @@ import {
   type DownloadCopy,
   type DownloadData,
   type DownloadEntry,
+  type HeroActionCopy,
   type InstallCopy,
   type LaunchTip,
   type LaunchTips,
@@ -17,11 +18,13 @@ import {
 } from '../lib/home/download';
 import { osName } from '../lib/home/format';
 import { installCommandsFor } from '../lib/home/install';
-import { detectPlatform, type Detected, type PlatformHints } from '../lib/platform/detect';
+import { readArchitecture, readHints } from '../lib/platform/browser';
+import { detectPlatform, type Detected } from '../lib/platform/detect';
 import type { Os } from '../lib/release/types';
-import { downloadHref } from '../lib/site';
+import { downloadHref, repoUrl } from '../lib/site';
 import { buttonClass } from '../lib/ui/button';
 import { copyText } from '../lib/ui/clipboard';
+import { GITHUB_MARK_PATH } from '../lib/ui/github';
 import { linkClass } from '../lib/ui/link';
 import { resultClass, resultGridClass } from '../lib/ui/result';
 import { syntaxClass, type SyntaxKind } from '../lib/ui/syntax';
@@ -35,45 +38,31 @@ interface Props {
     readonly install: InstallCopy;
     /** The download page's own strings; required by the `page` form. */
     readonly page?: PageCopy;
+    /** The hero's Star and All systems labels; required by the `heroCompact` form. */
+    readonly hero?: HeroActionCopy;
   };
   tips: LaunchTips;
   /**
-   * `hero` is Home's full query and result; `compact` is Home's closing short
-   * form; `page` is the download page's query, widened with a sha256 column.
+   * `hero` is the full query and result (spec 0003); `heroCompact` is Home's
+   * action row (spec 0014), in the hero and again in the closing call; `page`
+   * is the download page's query, widened with a sha256 column.
    */
-  form?: 'hero' | 'compact' | 'page';
+  form?: 'hero' | 'heroCompact' | 'page';
+  /**
+   * Where a `heroCompact` row sits: `hero` (the default) or `final`, Home's
+   * closing call (spec 0014.3, AC-6). It sets the analytics placement of every
+   * download and Star link in the row.
+   */
+  placement?: 'hero' | 'final';
   /** The heading line, rendered by Astro as line 1 of the editor. */
   children?: ReactNode;
 }
 
-type FormProps = Omit<Props, 'form'>;
+type FormProps = Omit<Props, 'form' | 'placement'>;
 
 type QueryForm = 'hero' | 'page';
 
 type Choice = Os | 'all';
-
-// The browser side of navigator the detection reads. userAgentData is Chromium only.
-type UaData = {
-  readonly platform?: string;
-  readonly getHighEntropyValues?: (hints: readonly string[]) => Promise<{ readonly architecture?: string }>;
-};
-
-const uaData = (): UaData | undefined => (navigator as Navigator & { userAgentData?: UaData }).userAgentData;
-
-const readHints = (): PlatformHints => ({
-  userAgent: navigator.userAgent,
-  uaPlatform: uaData()?.platform,
-  maxTouchPoints: navigator.maxTouchPoints,
-});
-
-// Chromium's architecture hint. Missing, rejected or never answered all mean unknown.
-const readArchitecture = async (): Promise<string | undefined> => {
-  try {
-    return (await uaData()?.getHighEntropyValues?.(['architecture']))?.architecture;
-  } catch {
-    return undefined;
-  }
-};
 
 const Tok = ({ kind, children }: { kind: SyntaxKind; children: ReactNode }) => (
   <span className={syntaxClass(kind)}>{children}</span>
@@ -221,7 +210,7 @@ const InstallBlock = ({
 }: {
   state: QueryState;
   copy: InstallCopy;
-  placement: 'hero' | 'final' | 'page';
+  placement: 'hero' | 'page';
   withIntro: boolean;
   /** Extra notes after the Linux note. */
   children?: ReactNode;
@@ -318,11 +307,13 @@ const HashCell = ({
 };
 
 /**
- * The download island (spec 0003). `hero` renders the full query and result;
- * `compact` renders the closing section's short form (AC-22).
+ * The download island (spec 0003). `hero` and `page` render the full query and
+ * result; `heroCompact` renders Home's action row (spec 0014), also used by the
+ * closing call with `placement="final"` (spec 0014.3, AC-6).
  */
-export function DownloadQuery({ form = 'hero', ...props }: Props) {
-  return form === 'compact' ? <CompactDownload {...props} /> : <HeroQuery {...props} form={form} />;
+export function DownloadQuery({ form = 'hero', placement = 'hero', ...props }: Props) {
+  if (form === 'heroCompact') return <HeroCompactDownload {...props} placement={placement} />;
+  return <HeroQuery {...props} form={form} />;
 }
 
 /**
@@ -582,15 +573,26 @@ const statusLinkClass = 'underline decoration-line-strong underline-offset-[3px]
 
 const compactLinkClass = clsx(linkClass, 'inline-flex min-h-11 items-center');
 
+const GitHubMark = () => (
+  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+    <path d={GITHUB_MARK_PATH} />
+  </svg>
+);
+
+const heroButtonClass = (variant: 'primary' | 'secondary') => buttonClass({ variant, size: 'lg', className: 'max-sm:w-full' });
+
 /**
- * The closing section's download (spec 0003, AC-22). It shares the hero's
- * detection and tip but has no query, trigger or rows: the detected primary
- * button, plain links to that OS's other files, and "All systems" back to the
- * hero grid. Built HTML (and no JavaScript) holds a neutral link to the grid;
- * a phone gets the desktop comment and "All systems"; fallback data links to
- * the GitHub releases page (AC-8).
+ * Home's hero action row (spec 0014, AC-3 to AC-7). One detected Download
+ * button with the Star button beside it, then plain links to that system's
+ * other files and "All systems and checksums" to /download/. The built HTML
+ * (and no JavaScript) holds plain links to the four primary files instead;
+ * with JavaScript it stays hidden until detection settles (base.css, with a
+ * 3 second fallback). A phone gets the desktop comment, All systems and Star;
+ * fallback data gets one "Download from GitHub" button to the releases page.
  */
-function CompactDownload({ data, copy, tips, children }: FormProps) {
+function HeroCompactDownload({ data, copy, tips, placement }: FormProps & { placement: 'hero' | 'final' }) {
+  const hero = copy.hero;
+  if (hero === undefined) throw new Error('[download] The heroCompact form needs the `hero` copy block.');
   const detected = useDetection(
     data,
     () => undefined,
@@ -598,68 +600,99 @@ function CompactDownload({ data, copy, tips, children }: FormProps) {
   );
   const { shownTip, onDownload, hideTip } = useTip(tips);
 
+  const live = data.status === 'live';
+  const pending = live && detected === null;
   const mine = detected?.kind === 'desktop' ? detected : undefined;
   const picked =
     data.status === 'live' && mine !== undefined
       ? rowsFor(data.downloads, { kind: 'os', os: mine.os, arch: mine.arch, detected: true })
       : undefined;
+  const primaries = data.status === 'live' ? data.downloads.filter((entry) => entry.role === 'primary') : [];
 
-  const fileLink = (entry: DownloadEntry) => ({
+  // The hero tells its primary button from its other files; the closing marks every link `final` (spec 0014.3, AC-6).
+  const placements = placement === 'final' ? { primary: 'final', row: 'final' } : { primary: 'hero', row: 'hero-row' };
+  type Role = keyof typeof placements;
+
+  const fileProps = (entry: DownloadEntry, role: Role) => ({
     href: entry.url,
     onClick: onDownload(entry),
     'data-download-os': entry.os,
     'data-download-arch': entry.arch,
     'data-download-format': entry.format,
-    'data-download-placement': 'final',
+    'data-download-placement': placements[role],
   });
 
-  const allSystems = (
-    <a href="#download" className={compactLinkClass}>
-      {copy.download.allSystems}
+  const fileLink = (entry: DownloadEntry, role: Role) => (
+    <a key={entry.url} {...fileProps(entry, role)} className={compactLinkClass}>
+      {entry.forLabel}
+      <span className="sr-only"> ({entry.fileName})</span>
     </a>
   );
 
-  // A phone gets no command (DH Studio runs on a computer), only the way back to every file.
-  const showInstall = detected?.kind !== 'other';
-  const installState: QueryState = mine === undefined ? { kind: 'all' } : { kind: 'os', os: mine.os, arch: mine.arch, detected: true };
+  const star = (
+    <a href={repoUrl} data-star-placement={placement} className={heroButtonClass('secondary')}>
+      <GitHubMark />
+      {hero.star}
+    </a>
+  );
 
-  const links =
+  const allSystems = (
+    <a href={downloadHref} className={compactLinkClass}>
+      {hero.allSystems}
+    </a>
+  );
+
+  // The detected button, or on fallback data the releases page (AC-7). None before detection or on a phone.
+  const primaryButton =
     data.status === 'fallback' ? (
-      <a href={data.releasesPageUrl} className={compactLinkClass}>
+      <a href={data.releasesPageUrl} className={heroButtonClass('primary')}>
         {copy.download.fallback}
       </a>
-    ) : (
-      <>
-        {picked?.rows.map((entry) => (
-          <a key={entry.url} {...fileLink(entry)} className={compactLinkClass}>
-            {entry.forLabel}
-            <span className="sr-only"> ({entry.fileName})</span>
-          </a>
-        ))}
-        {allSystems}
-      </>
-    );
+    ) : picked?.primary !== undefined ? (
+      <a {...fileProps(picked.primary, 'primary')} className={heroButtonClass('primary')}>
+        {copy.download.detectedPrefix} {osName(picked.primary.os)}
+      </a>
+    ) : undefined;
+
+  // No JavaScript, or detection still running: every primary file as a plain link (AC-6).
+  const fileLinks = pending ? primaries.map((entry) => fileLink(entry, 'primary')) : (picked?.rows ?? []).filter((entry) => entry !== picked?.primary).map((entry) => fileLink(entry, 'row'));
+
+  const buttons = (
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+      {primaryButton}
+      {star}
+    </div>
+  );
+  const links = (
+    <div className="flex flex-wrap items-center gap-x-6">
+      {fileLinks}
+      {allSystems}
+    </div>
+  );
+
+  // Rows wait for detection, then reveal once (base.css).
+  const hold = live ? { 'data-dq-hold': '', 'data-reveal': '', 'data-revealed': pending ? undefined : '' } : {};
 
   return (
-    <div>
-      <div className="editor-pane">
-        <div className="editor-tabs" aria-hidden="true">
-          <span className="editor-tab" data-current="">
-            get.sql
-          </span>
-        </div>
-        <div className="editor-code">
-          {children}
-          {detected?.kind === 'other' && (
-            <Line>
-              <Tok kind="comment">-- {copy.query.otherComment}</Tok>
-            </Line>
-          )}
-          <div className="mt-5 flex flex-col gap-3 font-sans text-[1rem] leading-normal md:ps-[calc(var(--editor-gutter)+var(--editor-code-gap))] md:pe-5">
-            {showInstall && <InstallBlock state={installState} copy={copy.install} placement="final" withIntro={false} />}
-            <div className="flex flex-wrap items-center gap-x-6">{links}</div>
-          </div>
-        </div>
+    <div data-dq-state={pending ? 'pending' : 'ready'} data-dq-form="heroCompact" data-dq-placement={placement}>
+      <div className="flex flex-col gap-3" {...hold}>
+        {detected?.kind === 'other' && (
+          <p className="font-mono text-[0.875rem]">
+            <Tok kind="comment">-- {copy.query.otherComment}</Tok>
+          </p>
+        )}
+        {/* With a button to press, it leads; the plain file links lead when there is none (AC-6). */}
+        {primaryButton === undefined ? (
+          <>
+            {links}
+            {buttons}
+          </>
+        ) : (
+          <>
+            {buttons}
+            {links}
+          </>
+        )}
       </div>
       <TipRegion tip={shownTip} hideLabel={copy.download.hideTip} onHide={hideTip} />
     </div>

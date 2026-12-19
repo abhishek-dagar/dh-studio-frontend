@@ -1,0 +1,61 @@
+---
+import { WhereFilter } from '../../islands/WhereFilter';
+import type { ComparePageData } from '../../lib/compare/load';
+import type { CompareModel } from '../../lib/compare/model';
+import EditorLine from '../editor/EditorLine.astro';
+import EditorPane from '../editor/EditorPane.astro';
+import CompareGrid from './CompareGrid.astro';
+
+// The compare page opener (spec 0011, AC-2, AC-10): an editor pane whose comment
+// line is the page's one h1, then a comment lead and the query. The query's where
+// clause is the tool picker (JavaScript only), and `select` follows the pick. Its
+// result is the comparison grid, the page's one reveal. The status bar counts rows and tools.
+interface Props {
+  copy: ComparePageData;
+  model: CompareModel;
+}
+
+const { copy, model } = Astro.props;
+
+const self = model.tools.find((tool) => tool.self);
+const competitors = model.tools.filter((tool) => !tool.self).map((tool) => ({ id: tool.id, name: tool.name }));
+const status = `${model.rows.length} ${copy.statusRows} · ${model.tools.length} ${copy.statusTools}`;
+---
+
+<EditorPane tabs={[{ label: copy.tab, current: true }]}>
+  <EditorLine size="h2">
+    <h1>
+      <span class="compare-comment" aria-hidden="true">--</span>{' '}
+      {copy.comment}
+    </h1>
+  </EditorLine>
+  <EditorLine>
+    <p class="text-syntax-comment">
+      <span aria-hidden="true">-- </span>{copy.lead}
+    </p>
+  </EditorLine>
+  {/* The query, its where clause the tool picker (JavaScript only). */}
+  <WhereFilter
+    client:idle
+    items={competitors}
+    fixed={self === undefined ? undefined : { id: self.id, name: self.name }}
+    copy={copy.picker}
+    scope="compare"
+    param="vs"
+    query={copy.query}
+  />
+  <CompareGrid slot="result" model={model} copy={copy} />
+
+  <span slot="status">{status}</span>
+  <span slot="status">{copy.tab}</span>
+</EditorPane>
+
+<style is:global>
+  /* The comment marker before the heading, pulled together like the changelog's. */
+  .compare-comment {
+    color: var(--syntax-comment);
+    font-family: var(--font-mono);
+    font-weight: 400;
+    letter-spacing: -0.18em;
+  }
+</style>

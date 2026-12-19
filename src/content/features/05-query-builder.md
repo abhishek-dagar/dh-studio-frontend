@@ -3,19 +3,18 @@ order: 5
 title: Build a query without typing it
 tab: Query builder
 home: true
+icon: blocks
+proof:
+  - src/features/query-builder/components/query-builder-tab.tsx
 image: ../../assets/screenshots/query-builder.png
 imageLight: ../../assets/screenshots/query-builder-light.png
 alt: The query builder canvas with three queries built as cards, a select, an update with a where group, and a select with a subquery
-cards:
-  - { kind: join, x: '76%', y: '38%', width: '28%' }
-  - { kind: cardOutput, x: '30%', y: '81%', width: '42%' }
 engines:
   sqlite: { level: full }
   postgresql: { level: full }
   mysql: { level: full }
   mariadb: { level: full }
   mongodb: { level: none, note: use the aggregation builder }
-  documentdb: { level: none, note: use the aggregation builder }
 capabilities:
   - title: Pick tables and columns
     text: Add tables to the canvas and tick the columns you want back.

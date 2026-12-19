@@ -56,3 +56,23 @@ describe('shotProblems', () => {
     }
   });
 });
+
+describe('named shots (spec 0015)', () => {
+  const named = (shots: readonly string[]): ShotGuide => ({ id: 'app/editing', file: 'src/content/docs/app/editing.md', screenshot: false, shots });
+
+  it('names the pair after the guide and the shot', () => {
+    expect(shotName('app/editing', 'edit-cell')).toBe('app-editing-edit-cell');
+    expect(shotFileNames('app/editing', 'add-row')).toEqual({ dark: 'app-editing-add-row.png', light: 'app-editing-add-row-light.png' });
+  });
+
+  it('fails production on a missing named file', () => {
+    expect(shotProblems([named(['add-row'])], files({ 'app-editing-add-row.png': SIZE }), { production: true })).toEqual([
+      'src/content/docs/app/editing.md lists `shots.add-row`, but src/assets/screenshots/docs/app-editing-add-row-light.png is missing',
+    ]);
+  });
+
+  it('fails a named pair of two sizes', () => {
+    const mismatched = files({ 'app-editing-a.png': SIZE, 'app-editing-a-light.png': { width: 1, height: 1 } });
+    expect(shotProblems([named(['a'])], mismatched, { production: false })).toHaveLength(1);
+  });
+});

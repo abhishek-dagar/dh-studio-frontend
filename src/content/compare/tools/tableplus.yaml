@@ -1,0 +1,61 @@
+# TablePlus facts (spec 0011). Every cell says only what its official source says
+# on its checked date. Recheck every release or two, or when the build warns.
+name: TablePlus
+edition: null
+order: 2
+self: false
+site: https://tableplus.com/
+
+note:
+  wins: A polished app with more engines, including SQL Server, Redis and Oracle, and edits that wait for you to commit.
+  differs: TablePlus is closed source and its free version stops at 2 tabs and 2 windows; DH Studio is open source with no limits.
+  bestFor: You work in SQL Server, Redis or Oracle and are happy to buy a license.
+
+sources:
+  - id: pricing
+    title: TablePlus pricing
+    url: https://tableplus.com/pricing
+  - id: commit
+    title: Commit changes (TablePlus docs)
+    url: https://tableplus.com/docs/gui-tools/code-review-and-safemode/commit-changes
+  - id: home
+    title: TablePlus home page
+    url: https://tableplus.com/
+
+cells:
+  mongodb:
+    level: 'yes'
+    text: Yes, within the free limits
+    source: pricing
+    checked: 2026-12-17
+  price:
+    level: partly
+    text: Free with limits (2 tabs, 2 windows); license from $99
+    source: pricing
+    checked: 2026-12-17
+  license:
+    level: 'no'
+    text: No, paid license
+    source: pricing
+    checked: 2026-12-17
+  edits:
+    level: 'yes'
+    text: Yes, pending until you commit
+    source: commit
+    checked: 2026-12-17
+  databases:
+    level: info
+    text: PostgreSQL, MySQL, SQL Server, SQLite, Redis, MongoDB and more
+    source: pricing
+    checked: 2026-12-17
+  # The home page: "TablePlus is a native app for browsing, querying, and editing your databases."
+  builtOn:
+    level: info
+    text: Native app
+    source: home
+    checked: 2026-12-17
+  platforms:
+    level: info
+    text: macOS, Windows, Linux
+    source: pricing
+    checked: 2026-12-17

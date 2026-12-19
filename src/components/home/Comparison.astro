@@ -1,0 +1,242 @@
+---
+import type { HomeComparison } from '../../lib/compare/home';
+import type { CellLevel } from '../../lib/compare/model';
+import { columnName } from '../../lib/compare/vs';
+import type { SupportLevel } from '../../lib/features/support';
+import { compareHref } from '../../lib/site';
+import { linkClass } from '../../lib/ui/link';
+import EditorLine from '../editor/EditorLine.astro';
+import EditorPane from '../editor/EditorPane.astro';
+import Tok from '../editor/Tok.astro';
+import { levelIcon } from '../features/level-icons';
+import Container from '../ui/Container.astro';
+import Link from '../ui/Link.astro';
+import Section from '../ui/Section.astro';
+
+// Home's short comparison (spec 0014.3, AC-1 to AC-3): a real table of six facts
+// by four tools, read from the Compare page's fact files. Every cell's text links
+// to the page that states it (DH Studio's to its proof file in the app repo).
+// A yes, partly or no cell draws the Features level icon with its word as hidden
+// text. Below md the table regroups by tool with CSS `order`: each tool's header
+// heads a block of label and value pairs. The DOM, and so the reading order and
+// the header semantics, stay those of the table. No island.
+interface Props {
+  table: HomeComparison;
+  copy: {
+    readonly heading: string;
+    readonly caption: string;
+    readonly factHeader: string;
+    readonly sourceLabel: string;
+    readonly asOf: string;
+    readonly fullLink: string;
+    readonly levels: { readonly yes: string; readonly partly: string; readonly no: string };
+  };
+}
+
+const { table, copy } = Astro.props;
+
+const SUPPORT: Readonly<Record<Exclude<CellLevel, 'info'>, SupportLevel>> = { yes: 'full', partly: 'partial', no: 'none' };
+
+// Checked dates are calendar days written in the files, so read them in UTC.
+const month = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// Phone order: each tool's block is its header, then its cells in row order.
+const BLOCK = 100;
+const headerOrder = (toolIndex: number): number => toolIndex * BLOCK;
+const cellOrder = (toolIndex: number, rowIndex: number): number => toolIndex * BLOCK + rowIndex + 1;
+---
+
+<Section id="compare" labelledby="compare-heading">
+  <Container class="flex flex-col gap-8">
+    <h2 id="compare-heading" class="max-w-(--width-prose) text-h2">{copy.heading}</h2>
+
+    <div class="flex flex-col gap-3">
+      <EditorPane tabs={[{ label: 'compare.sql', current: true }]}>
+        <EditorLine decorative>
+          <Tok kind="keyword">select</Tok>{' '}{copy.factHeader}{
+            table.tools.map((tool) => (
+              <>
+                <Tok kind="punctuation">,</Tok>{' '}{columnName(tool.id)}
+              </>
+            ))
+          }{' '}<Tok kind="keyword">from</Tok>{' '}database_clients<Tok kind="punctuation">;</Tok>
+        </EditorLine>
+        <table slot="result" class="result-grid home-compare" role="table">
+          <caption class="sr-only">{copy.caption}</caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" class="home-compare-corner">{copy.factHeader}</th>
+              {
+                table.tools.map((tool, toolIndex) => (
+                  <th
+                    scope="col"
+                    role="columnheader"
+                    class="home-compare-tool"
+                    data-self={tool.self ? '' : undefined}
+                    style={`order: ${headerOrder(toolIndex)}`}
+                  >
+                    {tool.label}
+                  </th>
+                ))
+              }
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {
+              table.rows.map((row, rowIndex) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader" class="home-compare-fact font-medium">
+                    {row.label}
+                  </th>
+                  {row.cells.map((cell, toolIndex) => {
+                    const tool = table.tools[toolIndex];
+                    const Icon = cell.level === 'info' ? undefined : levelIcon(SUPPORT[cell.level]);
+                    const body = (
+                      <>
+                        {cell.level !== 'info' && <span class="sr-only">{copy.levels[cell.level]}: </span>}
+                        {cell.text}
+                      </>
+                    );
+                    return (
+                      <td
+                        role="cell"
+                        data-label={row.label}
+                        data-self={tool?.self ? '' : undefined}
+                        style={`order: ${cellOrder(toolIndex, rowIndex)}`}
+                      >
+                        <span class:list={['home-compare-cell', { 'text-fg-muted': cell.level === 'no' }]}>
+                          {Icon !== undefined && (
+                            <Icon
+                              class:list={[
+                                'level-icon mt-0.5 size-3.5 shrink-0',
+                                {
+                                  'text-[#68D7A1] fill-[#132C20]': cell.level === 'yes',
+                                  'rounded-full border border-dashed border-line-strong': cell.level === 'no',
+                                },
+                              ]}
+                              aria-hidden="true"
+                            />
+                          )}
+                          {cell.href === undefined ? (
+                            <span>{body}</span>
+                          ) : (
+                            <a href={cell.href} class={linkClass}>
+                              {body}
+                              <span class="sr-only"> {copy.sourceLabel.replace('{tool}', tool?.label ?? '')}</span>
+                            </a>
+                          )}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </EditorPane>
+
+      <p class="text-caption text-fg-muted">
+        {copy.asOf}{' '}<time datetime={table.oldestChecked.toISOString().slice(0, 7)}>{month.format(table.oldestChecked)}</time>
+        <span aria-hidden="true"> · </span>
+        <Link href={compareHref}>{copy.fullLink}</Link>
+      </p>
+    </div>
+  </Container>
+</Section>
+
+<style is:global>
+  .home-compare tbody :is(td, th) {
+    vertical-align: top;
+  }
+
+  .home-compare-cell {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+  }
+
+  /* DH Studio's column carries the quiet wash, never the red accent. */
+  .home-compare [data-self] {
+    background: var(--color-wash);
+    color: var(--fg);
+  }
+
+  @media (min-width: 48rem) {
+    .home-compare tbody th {
+      inline-size: 18%;
+      white-space: normal;
+    }
+  }
+
+  /*
+   * Below md: one block per tool. The table becomes a flex column and its row
+   * groups and rows step aside (display: contents), so each cell's inline
+   * `order` regroups it under its tool's header. The fact headers stay in the
+   * table for assistive technology but are drawn as each cell's label instead.
+   * Changing a table's display can drop its semantics, so the markup carries
+   * explicit table roles (see design.md).
+   */
+  @media (max-width: 47.99rem) {
+    .home-compare {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .home-compare :is(thead, tbody, tr) {
+      display: contents;
+    }
+
+    .home-compare :is(.home-compare-corner, .home-compare-fact) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .home-compare thead th.home-compare-tool {
+      display: block;
+      padding: 0.75rem 1rem 0.5rem;
+      border-top: 1px solid var(--line);
+      border-bottom: 0;
+      color: var(--fg);
+      font-size: var(--text-body);
+      font-weight: 600;
+      white-space: normal;
+    }
+
+    .home-compare thead th.home-compare-tool:first-of-type {
+      border-top: 0;
+    }
+
+    .home-compare tbody td {
+      display: grid;
+      grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+      gap: 1rem;
+      padding: 0.375rem 1rem;
+      border-bottom: 0;
+    }
+
+    /* The last fact in each block keeps a little room before the next tool. */
+    .home-compare tbody tr:last-child td {
+      padding-block-end: 0.875rem;
+    }
+
+    .home-compare tbody td::before {
+      content: attr(data-label);
+      content: attr(data-label) / '';
+      color: var(--fg-muted);
+      font-size: var(--text-caption);
+      font-weight: 500;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .home-compare .level-icon {
+      color: CanvasText;
+    }
+  }
+</style>

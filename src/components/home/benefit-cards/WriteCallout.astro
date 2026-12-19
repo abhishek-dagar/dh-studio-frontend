@@ -1,0 +1,26 @@
+---
+import PopupCard from '../../editor/PopupCard.astro';
+
+// Ask in plain English, approve every write (spec 0016, AC-2): the write card the
+// assistant shows in ai-assistant.png, with its exact statement, waiting for you.
+// The labels match the app's WriteCard (assistant-steps.tsx). Decorative, so
+// Reject and Run are drawn as buttons but are plain text.
+interface Props {
+  position: { readonly x: string; readonly y: string; readonly width: string };
+}
+
+const { position } = Astro.props;
+---
+
+<PopupCard position={position} class="benefit-callout">
+  <p class="m-0 px-2 pt-1 pb-1.5 font-medium">Wants to run a write</p>
+  <p class="m-0 border-t border-line px-2 pt-1.5 pb-1.5 font-mono leading-snug break-words">
+    <span class="text-syntax-keyword">UPDATE</span> products <span class="text-syntax-keyword">SET</span> status = <span
+      class="text-syntax-string">'backorder'</span
+    >{' '}<span class="text-syntax-keyword">WHERE</span> stock &lt; <span class="text-syntax-number">5</span>;
+  </p>
+  <p class="m-0 flex justify-end gap-1.5 border-t border-line px-2 pt-1.5 pb-1">
+    <span class="rounded-field border border-line px-2 py-0.5">Reject</span>
+    <span class="rounded-field bg-action px-2 py-0.5 font-medium text-action-fg">Run</span>
+  </p>
+</PopupCard>

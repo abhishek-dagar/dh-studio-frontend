@@ -21,6 +21,8 @@ export interface GuideFacts {
   readonly requirements?: readonly unknown[] | undefined;
   readonly screenshot: boolean;
   readonly screenshotAlt?: string | undefined;
+  /** Extra pictures, name to alt (spec 0015). */
+  readonly shots?: Readonly<Record<string, string>> | undefined;
 }
 
 const guideProblems = (guide: GuideFacts, groupKeys: readonly string[]): readonly string[] => {
@@ -45,17 +47,32 @@ const guideProblems = (guide: GuideFacts, groupKeys: readonly string[]): readonl
     ...(guide.screenshot && guide.screenshotAlt === undefined
       ? [`${guide.file} sets \`screenshot: true\`, so it needs \`screenshotAlt\``]
       : []),
+    ...(guide.shots !== undefined && !SCREENSHOT_GROUPS.includes(group)
+      ? [`${guide.file} sets \`shots\`, which only connect and app guides may set`]
+      : []),
+    ...(guide.shots !== undefined && 'light' in guide.shots
+      ? [`${guide.file} names a shot "light", which would clash with the light file of its main picture`]
+      : []),
   ];
 };
 
-/** Each guide's picture is its own, so no two may share an alt (spec 0010, AC-6). */
-const duplicateAlts = (guides: readonly GuideFacts[]): readonly string[] =>
-  guides.flatMap((guide, index) => {
-    const twin = guides.find(
-      (other, otherIndex) => otherIndex < index && guide.screenshotAlt !== undefined && other.screenshotAlt === guide.screenshotAlt,
-    );
-    return twin === undefined ? [] : [`${guide.file} and ${twin.file} share the same \`screenshotAlt\``];
+/** Every alt a guide's pictures carry: its main one, then its named ones (spec 0015). */
+const altsOf = (guide: GuideFacts): readonly string[] => [
+  ...(guide.screenshotAlt === undefined ? [] : [guide.screenshotAlt]),
+  ...Object.values(guide.shots ?? {}),
+];
+
+/** Each picture is its own, so no two may share an alt, across guides or within one (spec 0010, AC-6; spec 0015). */
+const duplicateAlts = (guides: readonly GuideFacts[]): readonly string[] => {
+  const all = guides.flatMap((guide) => altsOf(guide).map((alt) => ({ alt, guide })));
+  return all.flatMap(({ alt, guide }, index) => {
+    const twin = all.find((other, otherIndex) => otherIndex < index && other.alt === alt);
+    if (twin === undefined) return [];
+    return twin.guide === guide
+      ? [`${guide.file} uses the same alt text for two of its pictures`]
+      : [`${guide.file} and ${twin.guide.file} share the same \`screenshotAlt\``];
   });
+};
 
 const duplicateOrders = (guides: readonly GuideFacts[]): readonly string[] =>
   guides.flatMap((guide, index) => {

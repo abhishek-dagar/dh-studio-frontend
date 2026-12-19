@@ -2,7 +2,7 @@
 featuresPage:
   # " · DH Studio" is not added here, so the title is written out in full.
   title: Features · DH Studio
-  description: Every DH Studio feature in detail, and which of SQLite, PostgreSQL, MySQL, MariaDB, MongoDB and Amazon DocumentDB each one works with.
+  description: Every DH Studio feature in detail, and which of {engines} each one works with.
 
   # The opener: an editor pane whose result is the support matrix.
   tab: features.sql
@@ -26,3 +26,21 @@ featuresPage:
 
   capabilitiesHeading: What you can do
   indexLabel: On this page
+
+  # Under the opener: "Weighing DH Studio against another client? See how it compares".
+  compare:
+    lead: Weighing DH Studio against another client?
+    link: See how it compares
+
+  # The engine picker: the query's where clause, "where engine in ('postgresql', 'mongodb')",
+  # opens a search and checkbox list (JavaScript only). `label` is its spoken name.
+  filter:
+    label: Show engines
+    filterTitle: Filter engines
+    column: engine
+    tools: '{n} engines'
+    live: 'Showing {tools}'
+    and: and
+    keepOne: Keep at least one engine
+    search: Search engines
+    empty: No engines match

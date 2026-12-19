@@ -1,0 +1,41 @@
+# The one list of engines the site names (spec 0013, AC-4). File order is display
+# order on every page. `appKind` is the app's DbKind value (crates/dh-core/src/api/
+# common/connection.rs); the app's release workflow checks it through /engines.json.
+# `onSite: false` keeps an engine off every page but in /engines.json.
+# Content strings name this list only through tokens: {engines}, {engines:or},
+# {engineLinks:or}, {engines:comma} (src/lib/engines/list.ts).
+
+- id: sqlite
+  name: SQLite
+  appKind: sqlite
+  icon: sqlite
+  guide: /docs/connect/sqlite/
+
+- id: postgresql
+  name: PostgreSQL
+  appKind: postgres
+  icon: postgresql
+  guide: /docs/connect/postgresql/
+
+- id: mysql
+  name: MySQL
+  appKind: mysql
+  icon: mysql
+  guide: /docs/connect/mysql/
+
+- id: mariadb
+  name: MariaDB
+  appKind: mariadb
+  icon: mariadb
+  guide: /docs/connect/mysql/
+
+- id: mongodb
+  name: MongoDB
+  appKind: mongodb
+  icon: mongodb
+  guide: /docs/connect/mongodb/
+  compatible:
+    - name: Amazon DocumentDB
+      short: DocumentDB
+      appKind: documentdb
+      guide: /docs/connect/documentdb/

@@ -1,0 +1,60 @@
+# DBeaver Community facts (spec 0011). Every cell says only what its official source
+# says on its checked date. Recheck every release or two, or when the build warns.
+name: DBeaver
+edition: Community
+order: 1
+self: false
+site: https://dbeaver.io/
+
+note:
+  wins: Connects to far more databases, with over 350 drivers, and has years of features in one tool.
+  differs: MongoDB is in the paid PRO edition, while DH Studio includes MongoDB editing for free; DBeaver runs on Java, DH Studio on Tauri with the system web view.
+  bestFor: You need a database DH Studio does not support yet.
+
+sources:
+  - id: download
+    title: DBeaver Community download page
+    url: https://dbeaver.io/download/
+  - id: repo
+    title: DBeaver on GitHub
+    url: https://github.com/dbeaver/dbeaver
+  - id: commitModes
+    title: Auto and manual commit modes (DBeaver docs)
+    url: https://dbeaver.com/docs/dbeaver/Auto-and-Manual-Commit-Modes/
+
+cells:
+  mongodb:
+    level: 'no'
+    text: No, PRO only
+    source: download
+    checked: 2026-12-17
+  price:
+    level: 'yes'
+    text: Free
+    source: download
+    checked: 2026-12-17
+  license:
+    level: 'yes'
+    text: Yes, Apache 2.0
+    source: repo
+    checked: 2026-12-17
+  edits:
+    level: partly
+    text: In manual commit mode
+    source: commitModes
+    checked: 2026-12-17
+  databases:
+    level: info
+    text: 350+ drivers
+    source: repo
+    checked: 2026-12-17
+  builtOn:
+    level: info
+    text: Java (Eclipse)
+    source: repo
+    checked: 2026-12-17
+  platforms:
+    level: info
+    text: macOS, Windows, Linux
+    source: download
+    checked: 2026-12-17

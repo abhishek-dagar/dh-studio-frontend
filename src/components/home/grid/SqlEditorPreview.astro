@@ -1,0 +1,36 @@
+---
+import Tok from '../../editor/Tok.astro';
+
+// SQL editor peek (spec 0014.2 grid): a query mid edit with the app's column
+// autocomplete open under the cursor. Decorative; the card's text carries the meaning.
+// The panel runs off the card's right and bottom edges on purpose.
+const lines = 6;
+---
+
+<div class="relative w-[46rem]">
+  <div class="peek-panel">
+    <div class="flex items-center gap-4 border-b border-line bg-ground px-3 pt-1.5 text-fg-muted">
+      <span class="border-b border-fg pb-1.5 text-fg">revenue.sql</span>
+      <span class="pb-1.5">orders.sql</span>
+      <span class="pb-1.5">schema.sql</span>
+    </div>
+    <div class="grid grid-cols-[2.25rem_1fr] py-2 font-mono leading-[1.9]">
+      <ol class="m-0 list-none p-0 pr-3 text-right text-fg-muted">
+        {Array.from({ length: lines }, (_, index) => <li>{index + 1}</li>)}
+      </ol>
+      <div class="text-syntax-fg">
+        <div><Tok kind="keyword">select</Tok> c<Tok kind="punctuation">.</Tok>name<Tok kind="punctuation">,</Tok> <Tok kind="function">sum</Tok><Tok kind="punctuation">(</Tok>o<Tok kind="punctuation">.</Tok>total<Tok kind="punctuation">)</Tok> <Tok kind="keyword">as</Tok> revenue</div>
+        <div><Tok kind="keyword">from</Tok> orders o <Tok kind="keyword">join</Tok> customers c <Tok kind="keyword">on</Tok> c<Tok kind="punctuation">.</Tok>id <Tok kind="punctuation">=</Tok> o<Tok kind="punctuation">.</Tok>customer_id</div>
+        <div><Tok kind="keyword">where</Tok> o<Tok kind="punctuation">.</Tok>status <Tok kind="punctuation">=</Tok> <Tok kind="string">'paid'</Tok> <Tok kind="keyword">and</Tok> o<Tok kind="punctuation">.</Tok><span class="peek-caret">cr</span></div>
+        <div><Tok kind="keyword">group by</Tok> c<Tok kind="punctuation">.</Tok>name</div>
+        <div><Tok kind="keyword">order by</Tok> revenue <Tok kind="keyword">desc</Tok></div>
+        <div><Tok kind="keyword">limit</Tok> <Tok kind="number">20</Tok><Tok kind="punctuation">;</Tok></div>
+      </div>
+    </div>
+  </div>
+  <ul class="peek-float absolute top-[6.6rem] left-[17.25rem] m-0 w-56 list-none p-1 font-mono">
+    <li class="flex justify-between rounded-inset bg-wash px-2"><span><span class="font-semibold">cr</span>eated_at</span><span class="text-fg-muted">timestamptz</span></li>
+    <li class="flex justify-between px-2"><span><span class="font-semibold">cr</span>edit_used</span><span class="text-fg-muted">numeric</span></li>
+    <li class="flex justify-between px-2"><span>c<span class="font-semibold">r</span>eator_id</span><span class="text-fg-muted">int</span></li>
+  </ul>
+</div>

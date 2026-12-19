@@ -47,8 +47,8 @@ describe('diagramLayout', () => {
     expect(anchors.slice(0, 2)).toEqual(['--hub-sqlite', '--engine-sqlite']);
   });
 
-  // The six real engines in home.yaml order (spec 0012, AC-1, AC-3).
-  it('lays out the six real engines three per side, in the site order', () => {
+  // The five real engines in engines.yaml order, DocumentDB folded under MongoDB (spec 0013, AC-5).
+  it('lays out the five real engines three left and two right, in the site order', () => {
     const layout = diagramLayout(ENGINE_ICONS.map((icon) => ({ icon })));
     expect(layout.rowsPerSide).toBe(3);
     expect(layout.engines.filter((engine) => engine.side === 'left').map((engine) => engine.key)).toEqual([
@@ -59,9 +59,8 @@ describe('diagramLayout', () => {
     expect(layout.engines.filter((engine) => engine.side === 'right').map((engine) => engine.key)).toEqual([
       'postgresql',
       'mariadb',
-      'documentdb',
     ]);
-    expect(layout.engines.map((engine) => engine.lane)).toEqual([0, 0, 1, 1, 0, 0]);
+    expect(layout.engines.map((engine) => engine.lane)).toEqual([0, 0, 1, 0, 0]);
   });
 
   it('gives no engines for an empty list', () => {
@@ -76,11 +75,11 @@ describe('laneFor', () => {
 });
 
 describe('compactSplit', () => {
-  it('shows the first three of the six real engines and folds the rest, in order', () => {
+  it('shows the first three of the five real engines and folds the rest, in order', () => {
     const split = compactSplit(ENGINE_ICONS);
     expect(COMPACT_SHOWN).toBe(3);
     expect(split.shown).toEqual(['sqlite', 'postgresql', 'mysql']);
-    expect(split.more).toEqual(['mariadb', 'mongodb', 'documentdb']);
+    expect(split.more).toEqual(['mariadb', 'mongodb']);
   });
 
   it('folds nothing when every engine fits', () => {

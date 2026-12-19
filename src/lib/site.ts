@@ -22,6 +22,9 @@ export const featuresHref = '/features/';
 
 export const docsHref = '/docs/';
 
+// The compare page (spec 0011, AC-9): in the footer after Features, not in the header.
+export const compareHref = '/compare/';
+
 // Header links. Features is the features page (spec 0008, AC-8); Docs sits
 // between it and Changelog (spec 0009, AC-15); Download is the header's own
 // button, so it is not repeated here.
@@ -32,15 +35,29 @@ export const navLinks: readonly SiteLink[] = [
   { label: 'GitHub', href: repoUrl },
 ];
 
-// Features opens the list (spec 0008, AC-8), Docs follows it (spec 0009, AC-15);
-// Privacy closes it, after License (spec 0007, AC-1).
+// GitHub Discussions; it must be turned on in the repo settings before this ships (spec 0014.3).
+export const discussionsUrl = `${repoUrl}/discussions`;
+
+// GitHub's issue template picker (spec 0014.3, AC-7).
+export const newIssueUrl = `${repoUrl}/issues/new/choose`;
+
+// TODO(contact): you will supply the real contact link; until then Contact goes to Discussions (spec 0014.3, AC-7).
+export const contactHref = discussionsUrl;
+
+// Features opens the list (spec 0008, AC-8), then Compare (spec 0011, AC-9), then
+// Docs (spec 0009, AC-15); Discussions, Report a bug and Contact follow Releases
+// (spec 0014.3, AC-7); Privacy closes it, after License (spec 0007, AC-1).
 export const footerLinks: readonly SiteLink[] = [
   { label: 'Features', href: featuresHref },
+  { label: 'Compare', href: compareHref },
   { label: 'Docs', href: docsHref },
   { label: 'Download', href: downloadHref },
   { label: 'Changelog', href: changelogHref },
   { label: 'GitHub', href: repoUrl },
   { label: 'Releases', href: `${repoUrl}/releases` },
+  { label: 'Discussions', href: discussionsUrl },
+  { label: 'Report a bug', href: newIssueUrl },
+  { label: 'Contact', href: contactHref },
   { label: 'License', href: licenseUrl },
   { label: 'Privacy', href: '/privacy/' },
 ];

@@ -1,10 +1,10 @@
 ---
 import { Font } from 'astro:assets';
-import { getEntry } from 'astro:content';
 import { VERCEL_ENV } from 'astro:env/server';
 import Footer from '../components/site/Footer.astro';
 import Header from '../components/site/Header.astro';
 import Seo from '../components/site/Seo.astro';
+import { homeData } from '../lib/home/load';
 import { latestRelease } from '../lib/release';
 import { siteOrigin } from '../lib/seo/config';
 import { headTags, ogImageUrl } from '../lib/seo/head';
@@ -24,13 +24,12 @@ interface Props {
 
 const { title, description, jsonLd, feedUrl } = Astro.props;
 
-const [release, home] = await Promise.all([latestRelease, getEntry('home', 'home')]);
-if (home === undefined) throw new Error('[seo] No "home" entry in src/content/home/home.yaml, so the card has no alt text.');
+const [release, home] = await Promise.all([latestRelease, homeData]);
 
 const site = siteOrigin(Astro.site);
 const tags = headTags(
   { title, description },
-  { site, path: Astro.url.pathname, env: VERCEL_ENV, ogImageUrl: ogImageUrl(site, release), imageAlt: home.data.card.alt },
+  { site, path: Astro.url.pathname, env: VERCEL_ENV, ogImageUrl: ogImageUrl(site, release), imageAlt: home.card.alt },
 );
 ---
 

@@ -3,18 +3,18 @@ order: 8
 title: Everything is one shortcut away
 tab: Command palette
 home: true
+icon: command
+proof:
+  - src/app/studio/command-palette.tsx
 image: ../../assets/screenshots/command-palette.png
 imageLight: ../../assets/screenshots/command-palette-light.png
 alt: The command palette open over a table, listing actions such as new SQL editor, compare tables and open relation diagram
-cards:
-  - { kind: shortcut, x: '80%', y: '-2%', width: '19%' }
 engines:
   sqlite: { level: full }
   postgresql: { level: full }
   mysql: { level: full }
   mariadb: { level: full }
   mongodb: { level: full }
-  documentdb: { level: full }
 capabilities:
   - title: One shortcut for everything
     text: Command Shift P, or Control Shift P on Windows and Linux, opens the palette from anywhere.

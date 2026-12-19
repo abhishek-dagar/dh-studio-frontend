@@ -1,7 +1,7 @@
 ---
-import type { EngineIcon } from '../../lib/home/engines';
 import type { EngineSupport } from '../../lib/features/support';
-import { engineIcons } from '../editor/engine-icons';
+import type { EngineColumn } from '../../lib/engines/views';
+import { engineIcon } from '../editor/engine-icons';
 
 // A feature's "Works with" line (spec 0008, AC-5): every engine with its icon
 // and name. A partial engine adds "(partly, <note>)"; an unsupported one is muted
@@ -10,17 +10,17 @@ interface Props {
   id: string;
   label: string;
   words: { readonly partial: string; readonly none: string };
-  engines: readonly { readonly name: string; readonly icon: EngineIcon }[];
+  engines: readonly EngineColumn[];
   support: Readonly<Record<string, EngineSupport>>;
 }
 
 const { id, label, words, engines, support } = Astro.props;
 
-const items = engines.map(({ name, icon }) => {
-  const cell = support[icon] ?? { level: 'none' as const };
+const items = engines.map(({ key, name, icon }) => {
+  const cell = support[key] ?? { level: 'none' as const };
   const word = cell.level === 'full' ? undefined : words[cell.level];
   const qualifier = [word, cell.note].filter((part) => part !== undefined).join(', ');
-  return { name, Icon: engineIcons[icon], none: cell.level === 'none', qualifier };
+  return { key, name, Icon: engineIcon(icon), none: cell.level === 'none', qualifier };
 });
 ---
 
@@ -28,8 +28,8 @@ const items = engines.map(({ name, icon }) => {
   <p id={id} class="text-caption font-medium text-fg-muted">{label}</p>
   <ul aria-labelledby={id} class="flex flex-wrap gap-x-5 gap-y-2 text-[0.875rem]">
     {
-      items.map(({ name, Icon, none, qualifier }) => (
-        <li class:list={['inline-flex items-center gap-2', { 'text-fg-muted': none }]}>
+      items.map(({ key, name, Icon, none, qualifier }) => (
+        <li class:list={['inline-flex items-center gap-2', { 'text-fg-muted': none }]} data-engine={key}>
           <Icon class="engine-line-icon size-4 shrink-0" aria-hidden="true" />
           <span>
             {name}

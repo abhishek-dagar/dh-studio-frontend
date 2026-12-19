@@ -1,4 +1,5 @@
 import { INSTALL_PS1_URL, INSTALL_SH_URL } from '../release/config';
+import type { Detected } from '../platform/detect';
 import type { Os } from '../release/types';
 import type { QueryState } from './download';
 
@@ -32,3 +33,10 @@ export const installCommandFor = (os: Os): InstallCommand => (os === 'windows' ?
 /** One command for a picked OS, both when the query returns every system. */
 export const installCommandsFor = (state: QueryState): readonly InstallCommand[] =>
   state.kind === 'os' ? [installCommandFor(state.os)] : [UNIX_INSTALL, WINDOWS_INSTALL];
+
+/**
+ * The install strip's tab for a detected system (spec 0014.1, AC-3): Windows
+ * gets PowerShell; macOS, Linux, phones and unknown systems keep the shell.
+ */
+export const installTargetFor = (detected: Detected): InstallCommand['target'] =>
+  detected.kind === 'desktop' && detected.os === 'windows' ? 'windows' : 'unix';
