@@ -19,6 +19,10 @@ export interface DocsGuide {
   readonly description: string;
   readonly sidebarLabel: string;
   readonly order: number;
+  /** Has its own capture pair (spec 0010); the guide list shows it as the card's preview. */
+  readonly screenshot?: boolean;
+  /** Install guides only; their card previews the one line install for that system. */
+  readonly os?: 'macos' | 'windows' | 'linux' | undefined;
 }
 
 export interface DocsBranch {

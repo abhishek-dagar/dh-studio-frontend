@@ -47,6 +47,8 @@ export const toGuide = (entry: DocsEntry): DocsGuide => ({
   description: entry.data.description,
   sidebarLabel: entry.data.sidebarLabel,
   order: entry.data.order,
+  screenshot: entry.data.screenshot,
+  os: entry.data.os,
 });
 
 const toFacts = (entry: DocsEntry): GuideFacts => ({
