@@ -1,0 +1,81 @@
+# Compare page copy (spec 0011). Edit freely; the schema in src/content.config.ts checks every field.
+# The facts themselves live in tools/, one file per tool.
+comparePage:
+  meta:
+    # " · DH Studio" is not added here, so the title is written out in full.
+    title: Compare DH Studio with DBeaver, TablePlus, Beekeeper and Compass
+    description: 'A sourced comparison of DH Studio with DBeaver Community, TablePlus, Beekeeper Studio and MongoDB Compass: price, license, MongoDB and staged edits.'
+
+  # The opener: an editor pane whose result is the comparison grid.
+  tab: compare.sql
+  # The page's one h1, shown after `--`.
+  comment: How DH Studio compares.
+  lead: Every fact about another tool links to the page that states it. All of these are good tools; pick the one that fits.
+  # The query: "select fact, <the picked tools>", "from database_clients", then
+  # "where tool in (...)", which is the tool picker.
+  query:
+    lead: fact
+    table: database_clients
+  caption: DH Studio compared with other database clients
+  # The first column's header, like the query's first column.
+  factHeader: fact
+  # Hidden next to each icon, so the level never rests on the icon alone.
+  levels:
+    'yes': 'Yes'
+    partly: Partly
+    'no': 'No'
+  # The status bar reads "7 rows · 5 tools".
+  statusRows: rows
+  statusTools: tools
+
+  # Under the grid: "Checked December 2026 · Report an out of date fact".
+  checkedPrefix: Checked
+  issueLink: Report an out of date fact
+
+  # The tool picker: the query's where clause, `where tool in ('tableplus', 'compass')`,
+  # opens a search and checkbox list (JavaScript only). `label` is its spoken name.
+  picker:
+    label: Compare with
+    filterTitle: Filter tools
+    column: tool
+    tools: '{n} tools'
+    live: 'Comparing with {tools}'
+    and: and
+    always: always shown
+    keepOne: Keep at least one tool to compare
+    search: Search tools
+    empty: No tools match
+
+  sourcesHeading: Sources
+  # Read before each footnote number: "source 3".
+  sourceLabel: source
+  checkedWord: checked
+
+  # The part labels of each tool's note.
+  notes:
+    wins: Where it wins
+    differs: 'Where {self} differs'
+    bestFor: Who should pick it
+    site: 'Visit the {tool} site'
+
+  links:
+    lead: 'Want more detail?'
+    features: See every feature
+    download: Download DH Studio
+
+  # The seven fact rows, in this order (the schema checks it).
+  rows:
+    - id: mongodb
+      label: MongoDB in the free version
+    - id: price
+      label: Price
+    - id: license
+      label: Open source
+    - id: edits
+      label: Edits held until you commit
+    - id: databases
+      label: Databases
+    - id: builtOn
+      label: Built on
+    - id: platforms
+      label: Platforms

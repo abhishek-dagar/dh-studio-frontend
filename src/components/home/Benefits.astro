@@ -1,0 +1,181 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import Check from '@lucide/astro/icons/check';
+import AppWindow from '../editor/AppWindow.astro';
+import Container from '../ui/Container.astro';
+import Link from '../ui/Link.astro';
+import Section from '../ui/Section.astro';
+import { benefitCallouts } from './benefit-cards';
+
+// Home section 3 (spec 0014.2, AC-1 to AC-5; a fourth added by spec 0016): the benefits, each one flat panel.
+// One side holds the words: an eyebrow, the h2, the body, two or three points and
+// an optional docs link. The other side is a stage on --ground where the real
+// screenshot sits in a raised AppWindow that runs off the panel's edge, with one
+// popup card calling out the detail that proves the point (from md up).
+// From lg the two sides sit side by side, the picture swapping sides each time;
+// below lg the words come first. DOM order is always heading, text, picture.
+// A benefit without a picture (local and preview builds only) shows a labeled
+// placeholder of the same 5 by 3 size; production refuses it in the page.
+interface Props {
+  heading: string;
+  /** Already in display order, each with its link already checked against the docs (AC-5). */
+  entries: readonly {
+    readonly entry: CollectionEntry<'benefits'>;
+    readonly link: { readonly label: string; readonly href: string } | undefined;
+  }[];
+}
+
+const { heading, entries } = Astro.props;
+
+const slug = (id: string): string => id.replace(/^\d+-/, '');
+const rendered = await Promise.all(
+  entries.map(async (item) => ({ ...item, Content: (await render(item.entry)).Content, callout: benefitCallouts[slug(item.entry.id)] })),
+);
+---
+
+<Section id="benefits" labelledby="benefits-heading">
+  <Container class="flex flex-col gap-6 lg:gap-8">
+    <h2 id="benefits-heading" class="sr-only">{heading}</h2>
+    {
+      rendered.map(({ entry, link, Content, callout }, index) => {
+        const { eyebrow, title, points, image, imageLight, alt } = entry.data;
+        const id = `benefit-${slug(entry.id)}`;
+        return (
+          <article
+            aria-labelledby={`${id}-title`}
+            class="benefit surface grid overflow-hidden rounded-panel border border-line bg-surface shadow-(--highlight) lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+            data-flip={index % 2 === 1 ? '' : undefined}
+          >
+            <div class="flex flex-col justify-center gap-5 p-6 sm:p-8 lg:p-12">
+              <p class="text-caption font-medium text-fg-muted">{eyebrow}</p>
+              <h2 id={`${id}-title`} class="-mt-2 text-h2">
+                {title}
+              </h2>
+              <div class="benefit-body text-lead text-fg-muted">
+                <Content />
+              </div>
+              <ul class="m-0 flex list-none flex-col p-0" role="list">
+                {points.map((point) => (
+                  <li class="flex items-center gap-3 border-t border-line py-2.5 last:border-b">
+                    <span class="grid size-5 shrink-0 place-items-center rounded-pill border border-line bg-ground" aria-hidden="true">
+                      <Check class="size-3" stroke-width={2.5} />
+                    </span>
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              {link !== undefined && (
+                <p>
+                  <Link href={link.href}>{link.label}</Link>
+                </p>
+              )}
+            </div>
+            <div class="benefit-stage relative min-w-0 overflow-hidden border-t border-line bg-ground lg:border-t-0">
+              <div class="benefit-window">
+                {image === undefined ? (
+                  <figure class="window">
+                    <div class="window-chrome" aria-hidden="true">
+                      <span class="flex gap-1.5">
+                        <span class="size-2.5 rounded-pill bg-line" />
+                        <span class="size-2.5 rounded-pill bg-line" />
+                        <span class="size-2.5 rounded-pill bg-line" />
+                      </span>
+                      <span class="truncate text-caption text-fg-muted">DH Studio</span>
+                      <span />
+                    </div>
+                    <div class="window-body grid aspect-5/3 place-items-center bg-ground" role="img" aria-label={alt}>
+                      <span class="text-caption text-fg-muted" aria-hidden="true">
+                        Screenshot placeholder: {entry.id}
+                      </span>
+                    </div>
+                  </figure>
+                ) : (
+                  <AppWindow image={image} imageLight={imageLight} alt={alt} title="DH Studio" sizes="(min-width: 72rem) 50rem, (min-width: 64rem) 75vw, 120vw">
+                    {callout !== undefined && <callout.Card position={callout.position} />}
+                  </AppWindow>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })
+    }
+  </Container>
+</Section>
+
+<style>
+  .benefit-body :global(p + p) {
+    margin-block-start: 0.75rem;
+  }
+
+  /*
+   * The window sits in from the stage's top and inner edge and runs off the
+   * outer edge and the bottom, so it reads as the app open behind the panel.
+   * Below lg it is wider than the stage by a set amount and runs off the right.
+   */
+  .benefit-stage {
+    padding-block-start: 1.5rem;
+    padding-inline-start: 1.5rem;
+    max-block-size: 26rem;
+  }
+
+  .benefit-window {
+    inline-size: calc(100% + 6rem);
+  }
+
+  @media (width >= 40rem) {
+    .benefit-stage {
+      padding-block-start: 2.5rem;
+      padding-inline-start: 2.5rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .benefit-stage {
+      max-block-size: none;
+      min-block-size: 30rem;
+      border-inline-start: 1px solid var(--line);
+    }
+
+    .benefit-window {
+      position: absolute;
+      inset-block-start: 3rem;
+      inset-inline-start: 3rem;
+      inline-size: 50rem;
+    }
+
+    /* Every other benefit puts its picture first, and the window runs off the left edge instead. */
+    .benefit[data-flip] {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    .benefit[data-flip] .benefit-stage {
+      order: -1;
+      border-inline-start: 0;
+      border-inline-end: 1px solid var(--line);
+    }
+
+    .benefit[data-flip] .benefit-window {
+      inset-inline-start: auto;
+      inset-inline-end: 3rem;
+    }
+  }
+
+  /* The callouts read a touch larger than a feature popup card. Below lg the
+     window is cropped to fit the stage, so a callout would be cut off; it hides. */
+  .benefit :global(.benefit-callout) {
+    font-size: var(--text-caption);
+  }
+
+  @media (width < 64rem) {
+    .benefit :global(.benefit-callout) {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .benefit {
+      border-color: CanvasText;
+    }
+  }
+</style>

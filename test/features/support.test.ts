@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { supportMatrix, supportProblem, type EngineSupport } from '../../src/lib/features/support';
 
 const engines = [
-  { name: 'SQLite', icon: 'sqlite' },
-  { name: 'MongoDB', icon: 'mongodb' },
+  { key: 'sqlite', name: 'SQLite' },
+  { key: 'mongodb', name: 'MongoDB', also: 'Amazon DocumentDB too' },
 ];
 
 const entry = (id: string, tab: string, support: Record<string, EngineSupport>) => ({ id, data: { tab, engines: support } });
@@ -14,8 +14,8 @@ const builder = entry('04-query-builder', 'Query builder', { mongodb: { level: '
 describe('supportMatrix', () => {
   it('has one column per engine, in engine order', () => {
     expect(supportMatrix([grid], engines).columns).toEqual([
-      { key: 'sqlite', name: 'SQLite' },
-      { key: 'mongodb', name: 'MongoDB' },
+      { key: 'sqlite', name: 'SQLite', also: undefined },
+      { key: 'mongodb', name: 'MongoDB', also: 'Amazon DocumentDB too' },
     ]);
   });
 
@@ -47,19 +47,19 @@ describe('supportProblem', () => {
   });
 
   it('names each entry and the key it is missing', () => {
-    const fifth = [...engines, { name: 'Amazon DocumentDB', icon: 'documentdb' }];
+    const fifth = [...engines, { key: 'mysql', name: 'MySQL' }];
     const message = supportProblem([grid, builder], fifth);
-    expect(message).toContain('01-table-grid is missing engines.documentdb');
-    expect(message).toContain('04-query-builder is missing engines.documentdb');
+    expect(message).toContain('01-table-grid is missing engines.mysql');
+    expect(message).toContain('04-query-builder is missing engines.mysql');
   });
 
   it('names an extra key', () => {
-    const extra = entry('02-sql-editor', 'SQL editor', { sqlite: { level: 'full' }, mongodb: { level: 'none' }, mysql: { level: 'full' } });
-    expect(supportProblem([extra], engines)).toContain('02-sql-editor has unknown engines.mysql');
+    const extra = entry('02-sql-editor', 'SQL editor', { sqlite: { level: 'full' }, mongodb: { level: 'none' }, documentdb: { level: 'full' } });
+    expect(supportProblem([extra], engines)).toContain('02-sql-editor has unknown engines.documentdb');
   });
 
-  it('refuses an engine icon used twice', () => {
-    const twice = [...engines, { name: 'SQLite again', icon: 'sqlite' }];
+  it('refuses an engine id used twice', () => {
+    const twice = [...engines, { key: 'sqlite', name: 'SQLite again' }];
     expect(supportProblem([grid], twice)).toContain('Used more than once: sqlite');
   });
 });

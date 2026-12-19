@@ -80,3 +80,46 @@ describe('splitGuide', () => {
     });
   });
 });
+
+describe('splitGuide named shots (spec 0015)', () => {
+  const body = '<p>a</p><p>{screenshot}</p><p>b</p><p>{screenshot:edit-cell}</p>';
+
+  it('places a named shot as a screenshot block carrying its name', () => {
+    expect(splitGuide(body, ['screenshot'], ['screenshot'], ['edit-cell'])).toEqual({
+      ok: true,
+      value: [
+        { kind: 'html', html: '<p>a</p>' },
+        { kind: 'block', name: 'screenshot' },
+        { kind: 'html', html: '<p>b</p>' },
+        { kind: 'block', name: 'screenshot', shot: 'edit-cell' },
+      ],
+    });
+  });
+
+  it('works without the main screenshot', () => {
+    const result = splitGuide('<p>{screenshot:add-row}</p>', [], [], ['add-row']);
+    expect(result.ok).toBe(true);
+  });
+
+  it('refuses a named shot the guide does not list', () => {
+    expect(splitGuide('<p>{screenshot:nope}</p>', [], [], [])).toEqual({
+      ok: false,
+      error: 'has {screenshot:nope}, but its `shots` has no "nope"',
+    });
+  });
+
+  it('refuses a listed shot with no line', () => {
+    expect(splitGuide('<p>x</p>', [], [], ['add-row'])).toEqual({ ok: false, error: 'needs a line holding only {screenshot:add-row}' });
+  });
+
+  it('refuses a named shot placed twice', () => {
+    expect(splitGuide('<p>{screenshot:a}</p><p>{screenshot:a}</p>', [], [], ['a'])).toEqual({
+      ok: false,
+      error: 'has {screenshot:a} more than once',
+    });
+  });
+
+  it('refuses a name on any marker but screenshot', () => {
+    expect(splitGuide('<p>{shortcuts:a}</p>', ['shortcuts'], [], [])).toEqual({ ok: false, error: 'has an unknown marker {shortcuts:a}' });
+  });
+});

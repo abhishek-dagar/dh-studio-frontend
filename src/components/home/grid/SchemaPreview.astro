@@ -1,0 +1,43 @@
+---
+import KeyRound from '@lucide/astro/icons/key-round';
+import Link2 from '@lucide/astro/icons/link-2';
+import Table2 from '@lucide/astro/icons/table-2';
+
+// Schema designer peek: two tables and the relation line between them, drawn
+// like the app's canvas (the selected table and the line in the accent, as the
+// schema diagram rule allows). Decorative. Positions are in rem; the line's
+// viewBox is in px at 16px per rem, so the two agree.
+const tables = [
+  { name: 'customers', at: 'top-0 left-0', rows: [{ name: 'id', type: 'int', kind: 'key' }, { name: 'name', type: 'text' }, { name: 'email', type: 'text' }] },
+  { name: 'orders', at: 'top-[5.5rem] left-[11rem] peek-selected', rows: [{ name: 'id', type: 'int', kind: 'key' }, { name: 'customer_id', type: 'int', kind: 'link' }, { name: 'total', type: 'numeric' }] },
+] as const;
+---
+
+<div class="relative h-[13rem] w-[21rem] font-mono">
+  <svg class="peek-relation absolute inset-0 size-full overflow-visible" viewBox="0 0 336 208" fill="none">
+    <path d="M 152 41 H 162 V 152 H 170" stroke-width="1.5" />
+    <path d="M 176 152 l -6 -3.5 v 7 z" class="peek-arrow" />
+  </svg>
+  {
+    tables.map((table) => (
+      <div class:list={['peek-panel absolute w-[9.5rem]', table.at]}>
+        <div class="flex items-center gap-1.5 border-b border-line bg-ground px-2 py-1 font-semibold">
+          <Table2 class="size-3.5 text-fg-muted" />
+          {table.name}
+        </div>
+        <ul class="m-0 list-none p-0">
+          {table.rows.map((row) => (
+            <li class="flex h-6 items-center gap-1.5 border-b border-line px-2 last:border-b-0">
+              <span class="grid size-3 place-items-center text-fg-muted">
+                {'kind' in row && row.kind === 'key' && <KeyRound class="size-3" />}
+                {'kind' in row && row.kind === 'link' && <Link2 class="size-3" />}
+              </span>
+              <span class="grow truncate">{row.name}</span>
+              <span class="text-fg-muted">{row.type}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</div>

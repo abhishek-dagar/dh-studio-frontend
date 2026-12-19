@@ -1,0 +1,60 @@
+# Beekeeper Studio (Community) facts (spec 0011). Every cell says only what its
+# official source says on its checked date. Recheck every release or two, or when the build warns.
+name: Beekeeper Studio
+edition: (Community)
+order: 3
+self: false
+site: https://www.beekeeperstudio.io/
+
+note:
+  wins: Open source like DH Studio, staged edits too, and more SQL engines in Community, such as SQL Server, Redshift and CockroachDB.
+  differs: MongoDB is on paid plans only, and Community is meant for individuals and small teams; DH Studio includes MongoDB for everyone.
+  bestFor: You work mostly in SQL engines DH Studio does not cover.
+
+sources:
+  - id: pricing
+    title: Beekeeper Studio pricing
+    url: https://www.beekeeperstudio.io/pricing
+  - id: repo
+    title: Beekeeper Studio on GitHub
+    url: https://github.com/beekeeper-studio/beekeeper-studio
+  - id: editing
+    title: Editing data (Beekeeper Studio docs)
+    url: https://docs.beekeeperstudio.io/user_guide/editing-data/
+
+cells:
+  mongodb:
+    level: 'no'
+    text: No, paid plans only
+    source: pricing
+    checked: 2026-12-17
+  price:
+    level: partly
+    text: Free for individuals and small teams; paid from $18 a month
+    source: pricing
+    checked: 2026-12-17
+  license:
+    level: 'yes'
+    text: Yes, GPLv3
+    source: repo
+    checked: 2026-12-17
+  edits:
+    level: 'yes'
+    text: Yes, staged until Apply
+    source: editing
+    checked: 2026-12-17
+  databases:
+    level: info
+    text: 12 engines in Community, more on paid plans
+    source: pricing
+    checked: 2026-12-17
+  builtOn:
+    level: info
+    text: Electron
+    source: repo
+    checked: 2026-12-17
+  platforms:
+    level: info
+    text: macOS, Windows, Linux
+    source: pricing
+    checked: 2026-12-17

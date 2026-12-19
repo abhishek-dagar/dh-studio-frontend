@@ -1,31 +1,46 @@
 ---
 import EditorLine from '../editor/EditorLine.astro';
+import EditorPane from '../editor/EditorPane.astro';
 import Container from '../ui/Container.astro';
+import Link from '../ui/Link.astro';
 import Section from '../ui/Section.astro';
 import { DownloadQuery } from '../../islands/DownloadQuery';
-import type { DownloadCopy, DownloadData, InstallCopy, LaunchTips, QueryCopy } from '../../lib/home/download';
+import type { DownloadCopy, DownloadData, HeroActionCopy, InstallCopy, LaunchTips, QueryCopy } from '../../lib/home/download';
 
-// The closing download (spec 0003, AC-22): a short editor pane whose one
-// comment line is the section heading, then the download island in its
-// compact form. The heading is static Astro passed in as line 1, never hydrated.
+// The closing call (spec 0014.3, AC-6): an editor pane whose comment line is the
+// section heading, then the same action row as the hero (the island's
+// `heroCompact` form, marked `final`), so the two calls to action never disagree.
+// The one line install lives in the strip under the hero; this links to it.
+// The heading is static Astro, never hydrated. Home, Features and Compare end with it.
 interface Props {
   comment: string;
+  /** "Or install with one command", linked to Home's install strip. */
+  installLink: string;
   data: DownloadData;
-  copy: { readonly query: QueryCopy; readonly download: DownloadCopy; readonly install: InstallCopy };
+  copy: { readonly query: QueryCopy; readonly download: DownloadCopy; readonly install: InstallCopy; readonly hero: HeroActionCopy };
   tips: LaunchTips;
 }
 
-const { comment, data, copy, tips } = Astro.props;
+const { comment, installLink, data, copy, tips } = Astro.props;
+
+// Home's strip; from Features and Compare this goes to Home, on Home it only scrolls.
+const INSTALL_HREF = '/#install';
 ---
 
 <Section id="get" labelledby="get-heading">
   <Container>
     <div class="max-w-3xl">
-      <DownloadQuery client:idle form="compact" data={data} copy={copy} tips={tips}>
+      <EditorPane tabs={[{ label: 'get.sql', current: true }]}>
         <EditorLine size="h2">
           <h2 id="get-heading"><span class="closing-comment" aria-hidden="true">--</span> {comment}</h2>
         </EditorLine>
-      </DownloadQuery>
+        <div class="mt-5 flex flex-col gap-4 font-sans text-[1rem] leading-normal md:ps-[calc(var(--editor-gutter)+var(--editor-code-gap))] md:pe-5">
+          <DownloadQuery client:idle form="heroCompact" placement="final" data={data} copy={copy} tips={tips} />
+          <p class="text-caption text-fg-muted">
+            <Link href={INSTALL_HREF}>{installLink}</Link>
+          </p>
+        </div>
+      </EditorPane>
     </div>
   </Container>
 </Section>

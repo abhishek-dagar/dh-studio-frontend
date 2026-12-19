@@ -3,16 +3,18 @@
 # shown the way formatBinding draws them, and the native menu accelerators from
 # src-tauri/src/app_menu.rs, which can't be changed. Recheck on every app minor release.
 shortcuts:
-  appVersion: 0.5.6
+  appVersion: 0.5.9
   rows:
     # Areas show in the order they first appear here.
     - { area: Anywhere in the app, action: Open command palette, mac: ['⌘', 'P'], other: [Ctrl, P], remappable: true }
     - { area: Anywhere in the app, action: Open command palette (commands), mac: ['⌘', '⇧', 'P'], other: [Ctrl, Shift, P], remappable: true }
     - { area: Anywhere in the app, action: Open settings, mac: ['⌘', ','], other: [Ctrl, ','], remappable: true }
+    - { area: Anywhere in the app, action: Toggle assistant panel, mac: ['⌘', '⌥', 'B'], other: [Ctrl, Alt, B], remappable: true }
 
     - { area: Editor, action: Run query, mac: ['⌘', '⏎'], other: [Ctrl, Enter], remappable: true }
     - { area: Editor, action: Run targeted statement, mac: ['⌘', '⇧', '⏎'], other: [Ctrl, Shift, Enter], remappable: true }
     - { area: Editor, action: Explain statement, mac: ['⌘', '⇧', 'E'], other: [Ctrl, Shift, E], remappable: true }
+    - { area: Editor, action: Ask the assistant to write or change the query, mac: ['⌘', 'K'], other: [Ctrl, K], remappable: true }
     - { area: Editor, action: Save, mac: ['⌘', 'S'], other: [Ctrl, S], remappable: true }
     - { area: Editor, action: Save to library, mac: ['⌘', '⇧', 'S'], other: [Ctrl, Shift, S], remappable: true }
     - { area: Editor, action: Find in editor, mac: ['⌘', 'F'], other: [Ctrl, F], remappable: true }

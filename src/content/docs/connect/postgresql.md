@@ -4,7 +4,7 @@ description: Connect DH Studio to a PostgreSQL server with a URL or by hand, and
 sidebarLabel: PostgreSQL
 order: 2
 appVersion: 0.5.6
-updated: 2026-10-16
+updated: 2026-12-17
 screenshot: true
 screenshotAlt: DH Studio's new connection form for PostgreSQL on the Connection tab, filled in with the name Shop, host db.example.com, port 5432, user app, a hidden password and the database shop.
 ---

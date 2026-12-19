@@ -1,21 +1,34 @@
-# Home page copy (spec 0003). Edit freely; the schema in src/content.config.ts checks every field.
+# Home page copy (spec 0003, revised by spec 0014). Edit freely; the schema in src/content.config.ts checks every field.
 home:
   meta:
-    title: DH Studio, a fast desktop client for SQLite, PostgreSQL, MongoDB and DocumentDB
-    description: A free, open source desktop app to browse, query and design SQLite, PostgreSQL, MongoDB and Amazon DocumentDB databases. For macOS, Windows and Linux.
+    title: DH Studio, edit your database without the fear
+    # {engines:short} names the first three engines, then "and N more engines", the same split as the diagram (spec 0014, AC-12).
+    description: A free, open source database client for {engines:short}. Every edit is staged and reviewed before it touches your data.
 
-  # The social card drawn at /og.png (spec 0004). Caps: comment 56, query 56, row 40, alt 160 characters.
+  # The social card drawn at /og.png (spec 0004). Caps: comment 56, query 56, row 56, alt 160 characters.
   card:
-    comment: Every database, on one quiet desk.
-    query: select engines from dh_studio;
-    row: SQLite, PostgreSQL, MongoDB, DocumentDB
-    alt: 'DH Studio in its editor look: the line "Every database, on one quiet desk." above a query whose result reads SQLite, PostgreSQL, MongoDB, DocumentDB.'
+    comment: Edit your database without the fear.
+    query: select * from pending_changes;
+    row: reviewed before apply
+    alt: 'DH Studio in its editor look: "Edit your database without the fear." above a query for pending changes whose result reads reviewed before apply.'
 
+  # The hero (spec 0014). Every claim here has a proof file in the app repo (spec 0014, Claim ledger).
   hero:
-    headline: Every database, on one quiet desk.
-    subline: DH Studio is a fast native desktop client for SQLite, PostgreSQL, MongoDB and Amazon DocumentDB. Browse tables like a spreadsheet, write SQL with a real editor, and keep saved passwords encrypted on your computer.
-    openSource: Free and open source under the Apache 2.0 license.
-    viewSource: View source on GitHub
+    headline: Edit your database without the fear.
+    subline: Every edit is staged, shown old value next to new, and waits for your review. Nothing touches your data until you press Apply.
+    # One to four items, read as a list. The item "Apache 2.0" links to the license.
+    trust:
+      - Apache 2.0
+      - No account
+      - macOS, Windows, Linux
+    star: Star on GitHub
+    # Under the Download button, to /download/.
+    allSystems: All systems and checksums
+    video:
+      # Read by screen readers in place of the recording.
+      description: Editing two prices and a stock count in a products table. The changed cells turn highlighted, the Review dialog lists each change with its old and new value, and Apply writes them to the database.
+      pause: Pause animation
+      play: Play animation
 
   query:
     # Shown after `--` in the query.
@@ -51,45 +64,88 @@ home:
     copyFailed: Copy failed, select the command to copy it
 
   # The engines schema diagram: `hub` is the center table, each row adds a table box
-  # and its relation line (1 to 8 engines). Fields: 2 or 3 per engine, name up to 16
-  # and type up to 12 characters. Check each field against the app before shipping.
+  # and its relation line (1 to 8 engines). Rows are keyed by `engine`, an id in
+  # src/content/engines/engines.yaml, which gives the name, icon and order (spec 0013).
+  # Fields: 2 or 3 per engine, name up to 16 and type up to 12 characters. Check each field against the app before shipping.
   engines:
     heading: Works with the databases you already run
     hub: dh_studio
+    # Below lg the diagram draws the first three engines in full and lists the rest
+    # by icon and name in one box headed `+N <more>`.
+    more: more engines
     rows:
-      - name: SQLite
-        icon: sqlite
+      - engine: sqlite
         what: Open any .db file and see every table.
         fields:
           - { name: file, type: .db }
           - { name: server, type: none }
-      - name: PostgreSQL
-        icon: postgresql
+      - engine: postgresql
         what: Local or remote, with the password saved encrypted.
         fields:
           - { name: host, type: any }
           - { name: password, type: encrypted }
           - { name: schemas, type: all }
-      - name: MongoDB
-        icon: mongodb
-        what: Collections as rows, nested fields you can expand.
+      - engine: mysql
+        what: Local or remote, over TLS or an SSH tunnel.
+        fields:
+          - { name: version, type: 8.0+ }
+          - { name: port, type: '3306' }
+          - { name: password, type: encrypted }
+      - engine: mariadb
+        what: The same form as MySQL, with MariaDB's dialect.
+        fields:
+          - { name: version, type: 10.6+ }
+          - { name: port, type: '3306' }
+          - { name: server, type: detected }
+      - engine: mongodb
+        what: Collections as rows, nested fields you can expand. Amazon DocumentDB too.
         fields:
           - { name: documents, type: as rows }
           - { name: nested, type: expandable }
-      - name: Amazon DocumentDB
-        icon: documentdb
-        what: Your MongoDB compatible clusters on AWS, opened the same way.
-        fields:
-          - { name: cluster, type: aws }
-          - { name: wire, type: mongodb }
+          - { name: aws, type: documentdb }
 
+  # The three benefits (spec 0014.2). Their words live in src/content/benefits/;
+  # this heading names the section for screen readers and is visually hidden.
+  benefits:
+    heading: Why DH Studio
+
+  # The feature grid (spec 0014.2): one card per `home: true` feature.
   features:
-    heading: Everything you reach for, in one sidebar
-    # Each panel links to its section on /features/: "More about Table grid".
+    heading: Everything else you reach for
+    lead: The other tools you open every day, in the same window and one shortcut away.
+    # Each card links to its section on /features/: "More about SQL editor".
     moreLink: More about
+    allLink: See every feature
+
+  # The short comparison (spec 0014.3). `tools` are file names in src/content/compare/tools/,
+  # shown DH Studio first, then by each file's order. Each row's cells come from those files,
+  # so a fact rechecked for /compare/ updates Home too. Only the labels live here.
+  comparison:
+    heading: How it compares
+    caption: DH Studio compared with three other database clients
+    factHeader: fact
+    # Hidden text at the end of each cell's link.
+    sourceLabel: '(source for {tool})'
+    # Followed by the month of the oldest checked fact shown.
+    asOf: As of
+    fullLink: Full comparison
+    tools:
+      - dh-studio
+      - dbeaver
+      - tableplus
+      - beekeeper
+    rows:
+      - { id: mongodb, label: MongoDB in the free version }
+      - { id: edits, label: Edits held until you commit }
+      - { id: price, label: Price }
+      - { id: license, label: Open source license }
+      - { id: builtOn, label: Built on }
+      - { id: platforms, label: Platforms }
 
   questions:
     heading: Before you install
 
   closing:
     comment: Ready when you are.
+    # Links to the install strip under the hero.
+    install: Or install with one command

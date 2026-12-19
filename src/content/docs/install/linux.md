@@ -44,4 +44,4 @@ If it still won't start, your system may be missing `libfuse2`, which AppImages 
 
 {requirements}
 
-Once DH Studio is open, add your first connection: [SQLite](/docs/connect/sqlite/), [PostgreSQL](/docs/connect/postgresql/) or [MongoDB](/docs/connect/mongodb/).
+Once DH Studio is open, add your first connection: {engineLinks:or}.

@@ -4,9 +4,9 @@ description: How DH Studio checks for new versions, downloads an update only whe
 sidebarLabel: Updating
 order: 3
 appVersion: 0.5.6
-updated: 2026-10-16
+updated: 2026-12-17
 screenshot: true
-screenshotAlt: DH Studio's Update available dialog saying version 0.5.6 (you have 0.5.5) is available, with that release's notes and the Later and Update buttons.
+screenshotAlt: DH Studio's Update available dialog saying version 0.5.8 (you have 0.5.7) is available, with that release's notes and the Later and Update buttons.
 ---
 
 ## How it checks

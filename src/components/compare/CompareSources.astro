@@ -1,0 +1,77 @@
+---
+import type { GridSource } from '../../lib/compare/model';
+import Link from '../ui/Link.astro';
+
+// The Sources list (spec 0011, AC-4, AC-5): every footnote's entry, numbered by
+// tool order, then by the order in each tool's file. The numbers are written out,
+// not counted by the list, so hiding a tool never renumbers the rest (AC-11).
+// Under it, the oldest checked month and a link to report an out of date fact.
+interface Props {
+  sources: readonly GridSource[];
+  oldestChecked: Date;
+  issueUrl: string;
+  copy: {
+    readonly sourcesHeading: string;
+    readonly checkedPrefix: string;
+    readonly checkedWord: string;
+    readonly issueLink: string;
+  };
+}
+
+const { sources, oldestChecked, issueUrl, copy } = Astro.props;
+
+// Checked dates are calendar days written in the files, so read them in UTC.
+const month = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+---
+
+<p class="text-caption text-fg-muted">
+  {copy.checkedPrefix}{' '}<time datetime={oldestChecked.toISOString().slice(0, 7)}>{month.format(oldestChecked)}</time>
+  <span aria-hidden="true"> · </span>
+  <Link href={issueUrl}>{copy.issueLink}</Link>
+</p>
+
+<section aria-labelledby="compare-sources" class="flex flex-col gap-4">
+  <h2 id="compare-sources" class="text-h3">{copy.sourcesHeading}</h2>
+  <ol class="compare-sources flex flex-col gap-2 text-caption">
+    {
+      sources.map((source) => (
+        <li id={`compare-source-${source.number}`} data-tool={source.tool} class="flex gap-2">
+          <span class="w-6 shrink-0 text-end font-mono text-fg-muted tabular-nums">{source.number}.</span>
+          <span>
+            <span class="text-fg-muted">{source.toolLabel}: </span>
+            <Link href={source.href}>{source.title}</Link>
+            <span class="text-fg-muted">
+              {' '}
+              · {copy.checkedWord} <time datetime={source.checked.toISOString().slice(0, 10)}>{day.format(source.checked)}</time>
+            </span>
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style is:global>
+  .compare-sources {
+    list-style: none;
+    padding: 0;
+  }
+
+  /* A footnote jump lands below the floating header. */
+  .compare-sources li {
+    scroll-margin-top: calc(var(--header-offset) + var(--header-h) + 1rem);
+    border-radius: var(--radius-inset);
+  }
+
+  /* The entry a footnote jumped to gets the quiet wash, with a border in forced colors. */
+  .compare-sources li:target {
+    background: var(--color-wash);
+  }
+
+  @media (forced-colors: active) {
+    .compare-sources li:target {
+      outline: 2px solid CanvasText;
+    }
+  }
+</style>

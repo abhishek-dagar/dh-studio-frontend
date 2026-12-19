@@ -1,34 +1,42 @@
 ---
-import { getCollection, getEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 import { VERCEL_ENV } from 'astro:env/server';
 import Closing from '../components/home/Closing.astro';
+import Comparison from '../components/home/Comparison.astro';
 import Engines from '../components/home/Engines.astro';
-import FeatureBrowser from '../components/home/FeatureBrowser.astro';
+import Benefits from '../components/home/Benefits.astro';
+import FeatureGrid from '../components/home/FeatureGrid.astro';
 import Hero from '../components/home/Hero.astro';
+import InstallStrip from '../components/home/InstallStrip.astro';
 import Questions from '../components/home/Questions.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { compareData } from '../lib/compare/load';
+import { homeComparison } from '../lib/compare/home';
 import { toDownloadData, type LaunchTips } from '../lib/home/download';
+import { allEngines } from '../lib/engines/load';
+import { homeRows } from '../lib/engines/views';
+import { faqHref } from '../lib/home/faq';
+import { homeData } from '../lib/home/load';
+import { benefitLink, benefitListProblem, missingBenefitImages, missingBenefitTwins, proofLedger } from '../lib/home/benefits';
 import { duplicateOrders, featureListProblem, homeFeatures, homeListProblem, orderFeatures } from '../lib/home/features';
 import { latestRelease } from '../lib/release';
 import { siteOrigin } from '../lib/seo/config';
 import { ogImageUrl } from '../lib/seo/head';
 import { softwareAppLd, websiteLd } from '../lib/seo/ld';
+import { repoUrl } from '../lib/site';
 
-// Home (spec 0003): an editor session whose query returns your download.
-const [release, home, tipEntries, featureEntries, faqEntries] = await Promise.all([
+// Home (spec 0003, hero revised by spec 0014): leads with safe editing, then the download.
+const [release, home, tipEntries, featureEntries, benefitEntries, docEntries, faqEntries, engineEntries, compare] = await Promise.all([
   latestRelease,
-  getEntry('home', 'home'),
+  homeData,
   getCollection('launchTips'),
   getCollection('features'),
+  getCollection('benefits'),
+  getCollection('docs'),
   getCollection('faq'),
+  allEngines,
+  compareData,
 ]);
-
-if (home === undefined) {
-  throw new Error(
-    '[home] No "home" entry. Check that src/content/home/home.yaml holds one entry with the id "home". ' +
-      'If src/content.config.ts was added while the dev server ran, restart it so the collection syncs.',
-  );
-}
 
 const tips: LaunchTips = Object.fromEntries(
   tipEntries
@@ -39,9 +47,31 @@ const tips: LaunchTips = Object.fromEntries(
 // A production build must show the real app, so a missing screenshot stops it (AC-20).
 const featureProblem = featureListProblem(featureEntries, { production: VERCEL_ENV === 'production' });
 if (featureProblem !== undefined) throw new Error(featureProblem);
-// Home lists only the `home: true` entries, and needs at least one (spec 0008, AC-10, AC-14).
+// Home's grid lists only the `home: true` entries, and needs at least one (spec 0014.2, AC-6).
 const homeProblem = homeListProblem(featureEntries);
 if (homeProblem !== undefined) throw new Error(homeProblem);
+const gridEntries = orderFeatures(homeFeatures(featureEntries));
+
+// The benefits (spec 0014.2, AC-2 to AC-5): a shared order always fails; a missing
+// picture fails production and shows a placeholder elsewhere. A link to a docs page
+// that doesn't exist yet is dropped and logged.
+const production = VERCEL_ENV === 'production';
+const benefitProblem = benefitListProblem(benefitEntries, { production });
+if (benefitProblem !== undefined) throw new Error(benefitProblem);
+const docIds = docEntries.map((entry) => entry.id);
+const benefits = orderFeatures(benefitEntries).map((entry) => ({ entry, link: benefitLink(entry.data.link, docIds) }));
+missingBenefitImages(benefitEntries).forEach((id) => console.warn(`[benefits] ${id} has no picture yet; a placeholder shows (spec 0014.2, AC-4).`));
+missingBenefitTwins(benefitEntries).forEach((id) => console.info(`[benefits] ${id} has no -light picture; the dark one shows in both themes.`));
+benefits
+  .filter(({ entry, link }) => entry.data.link !== undefined && link === undefined)
+  .forEach(({ entry }) => console.info(`[benefits] ${entry.id} link ${entry.data.link?.href} is not a docs page yet, so it is left out (AC-5).`));
+// Every claim and the app repo files that prove it, to check in the PR (AC-10).
+console.info(
+  `[home] Claim proof (app repo):\n${proofLedger([
+    ...benefits.map(({ entry }) => ({ label: entry.data.title, proof: entry.data.proof })),
+    ...gridEntries.map((entry) => ({ label: entry.data.tab, proof: entry.data.proof ?? [] })),
+  ]).join('\n')}`,
+);
 
 // Questions keep their file order, so two entries may not share one (AC-21).
 const sharedFaqOrder = duplicateOrders(faqEntries);
@@ -50,11 +80,25 @@ const questionRows = orderFeatures(faqEntries).map((entry) => ({
   id: entry.id,
   question: entry.data.question,
   answer: entry.body ?? '',
-  link: entry.data.link,
+  link: entry.data.link === undefined ? undefined : { ...entry.data.link, href: faqHref(entry.data.link.href, repoUrl) },
 }));
 
-const { meta, hero, query, download, install, engines, features, questions, closing } = home.data;
+// Engine names in the copy come from src/content/engines/engines.yaml through tokens,
+// filled by homeData (spec 0013, AC-7); the diagram rows take name, icon and order from it (AC-5).
+const { meta, hero, query, download, install, engines: engineCopy, features, comparison, questions, closing } = home;
+const rows = homeRows(engineEntries, engineCopy.rows);
+if (!rows.ok) throw new Error(rows.problem);
+const engines = { ...engineCopy, rows: rows.value };
 const data = toDownloadData(release);
+
+// The short comparison reads the Compare page's fact files (spec 0014.3, AC-1, AC-2).
+// A shown cell past the staleness limit warns; it never fails the build.
+const compared = homeComparison(compare.tools, comparison, repoUrl, new Date());
+if (!compared.ok) throw new Error(compared.problem);
+compared.value.stale.forEach((cell) =>
+  console.warn(`[home] Comparison cell ${cell.tool} ${cell.row} was checked on ${cell.checked.toISOString().slice(0, 10)}; recheck it (spec 0011, AC-16).`),
+);
+const heroAction = { star: hero.star, allSystems: hero.allSystems };
 
 // Structured data, Home only (spec 0004, AC-5, AC-6).
 const site = siteOrigin(Astro.site);
@@ -63,8 +107,11 @@ const jsonLd = [softwareAppLd({ site, description: meta.description, release, im
 
 <BaseLayout title={meta.title} description={meta.description} jsonLd={jsonLd}>
   <Hero hero={hero} data={data} copy={{ query, download, install }} tips={tips} />
+  <InstallStrip install={install} />
+  <Benefits heading={home.benefits.heading} entries={benefits} />
+  <FeatureGrid copy={features} entries={gridEntries} />
   <Engines engines={engines} />
-  <FeatureBrowser heading={features.heading} moreLink={features.moreLink} entries={orderFeatures(homeFeatures(featureEntries))} />
+  <Comparison table={compared.value} copy={{ ...comparison, levels: compare.page.levels }} />
   <Questions heading={questions.heading} entries={questionRows} />
-  <Closing comment={closing.comment} data={data} copy={{ query, download, install }} tips={tips} />
+  <Closing comment={closing.comment} installLink={closing.install} data={data} copy={{ query, download, install, hero: heroAction }} tips={tips} />
 </BaseLayout>

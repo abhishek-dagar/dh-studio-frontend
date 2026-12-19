@@ -1,0 +1,30 @@
+---
+import Search from '@lucide/astro/icons/search';
+import Kbd from '../../ui/Kbd.astro';
+
+// Command palette peek: the palette open with a few matches. Decorative; the
+// labels are the app's own (dh-studio src/app/studio/command-palette-items.tsx).
+const results = [
+  { label: 'New SQL editor', current: true },
+  { label: 'New query builder' },
+  { label: 'New table' },
+] as const;
+---
+
+<div class="peek-float w-[22rem] p-1.5">
+  <div class="flex items-center gap-2 border-b border-line px-2 pt-1 pb-2">
+    <Search class="size-3.5 text-fg-muted" />
+    <span class="grow">new<span class="peek-caret" /></span>
+    <Kbd keys={['⌘', '⇧', 'P']} />
+  </div>
+  <ul class="m-0 flex list-none flex-col gap-0.5 p-0 pt-1.5">
+    {
+      results.map((result) => (
+        <li class:list={['flex items-center justify-between rounded-inset px-2 py-1', 'current' in result && 'bg-wash']}>
+          <span>{result.label}</span>
+          {'current' in result && <span class="text-fg-muted">↵</span>}
+        </li>
+      ))
+    }
+  </ul>
+</div>

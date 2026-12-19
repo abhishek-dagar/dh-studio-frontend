@@ -11,6 +11,7 @@ import { loadDocs } from '../lib/docs/load';
 import { guideHref } from '../lib/docs/nav';
 import { OS_ORDER, toDownloadData, type LaunchTip } from '../lib/home/download';
 import { osName } from '../lib/home/format';
+import { homeData } from '../lib/home/load';
 import { latestRelease } from '../lib/release';
 import { RELEASES_PAGE_URL } from '../lib/release/config';
 
@@ -20,7 +21,7 @@ import { RELEASES_PAGE_URL } from '../lib/release/config';
 const [release, page, home, tipEntries, docs] = await Promise.all([
   latestRelease,
   getEntry('download', 'download'),
-  getEntry('home', 'home'),
+  homeData,
   getCollection('launchTips'),
   loadDocs(),
 ]);
@@ -31,7 +32,6 @@ if (page === undefined) {
       'If src/content.config.ts was added while the dev server ran, restart it so the collection syncs.',
   );
 }
-if (home === undefined) throw new Error('[download] No "home" entry in src/content/home/home.yaml, which holds the query copy.');
 
 const tipFor = (os: string): LaunchTip | undefined => {
   const entry = tipEntries.find((candidate) => candidate.id === os);
@@ -53,7 +53,7 @@ const guides = OS_ORDER.flatMap((os) => {
 });
 
 const { meta, heading, skipNote, hashMissing, copyHash, copyHashLabel, launch, links } = page.data;
-const { query, download, install } = home.data;
+const { query, download, install } = home;
 const data = toDownloadData(release);
 ---
 

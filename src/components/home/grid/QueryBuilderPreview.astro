@@ -1,0 +1,32 @@
+---
+// Query builder peek: a query built as stacked clause blocks, the way the app's
+// canvas shows it. Decorative.
+const blocks = [
+  { clause: 'select', body: [{ text: 'name' }, { text: 'total' }] },
+  { clause: 'from', body: [{ text: 'orders' }] },
+  { clause: 'where', body: [{ text: 'status' }, { text: '=', op: true }, { text: "'paid'", value: true }] },
+] as const;
+---
+
+<div class="flex w-[17rem] flex-col">
+  {
+    blocks.map((block, index) => (
+      <>
+        {index > 0 && <span class="ml-6 h-3 w-px bg-line-strong" />}
+        <div class:list={['peek-panel flex items-center gap-2 px-2.5 py-2', index === blocks.length - 1 && 'border-line-strong!']}>
+          <span class="w-12 font-mono text-syntax-keyword">{block.clause}</span>
+          <span class="flex flex-wrap gap-1.5">
+            {block.body.map((part) =>
+              'op' in part ? (
+                <span class="font-mono text-fg-muted">{part.text}</span>
+              ) : (
+                <span class:list={['rounded-inset border border-line bg-ground px-1.5 py-0.5 font-mono', 'value' in part && 'text-syntax-string']}>{part.text}</span>
+              ),
+            )}
+          </span>
+        </div>
+      </>
+    ))
+  }
+  <span class="mt-2 ml-1 text-fg-muted">+ Add a clause</span>
+</div>

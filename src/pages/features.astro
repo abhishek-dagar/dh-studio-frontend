@@ -6,23 +6,30 @@ import FeaturesOpener from '../components/features/FeaturesOpener.astro';
 import Closing from '../components/home/Closing.astro';
 import Container from '../components/ui/Container.astro';
 import Section from '../components/ui/Section.astro';
+import Link from '../components/ui/Link.astro';
 import SectionIndexed from '../components/ui/SectionIndexed.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { featureSlug } from '../lib/features/slug';
 import { supportMatrix, supportProblem } from '../lib/features/support';
 import { toDownloadData, type LaunchTips } from '../lib/home/download';
 import { featureListProblem, orderFeatures } from '../lib/home/features';
+import { fillContent } from '../lib/engines/content';
+import { allEngines } from '../lib/engines/load';
+import { engineColumns } from '../lib/engines/views';
+import { homeData } from '../lib/home/load';
 import { latestRelease } from '../lib/release';
+import { compareHref } from '../lib/site';
 
 // The features page (spec 0008): a query whose result is the feature by engine
 // support matrix, then one section per feature in Home's order, an `On this
 // page` index, and Home's closing download. Every link works without JavaScript.
-const [release, page, home, tipEntries, featureEntries] = await Promise.all([
+const [release, page, home, tipEntries, featureEntries, engineEntries] = await Promise.all([
   latestRelease,
   getEntry('featuresPage', 'featuresPage'),
-  getEntry('home', 'home'),
+  homeData,
   getCollection('launchTips'),
   getCollection('features'),
+  allEngines,
 ]);
 
 if (page === undefined) {
@@ -31,18 +38,18 @@ if (page === undefined) {
       'If src/content.config.ts was added while the dev server ran, restart it so the collection syncs.',
   );
 }
-if (home === undefined) throw new Error('[features] No "home" entry in src/content/home/home.yaml, which holds the engines and the closing.');
-
-const { engines, query, download, install, closing } = home.data;
+const { query, download, install, closing, hero } = home;
+// Columns are the on site engines in engines.yaml order (spec 0013, AC-6).
+const engines = engineColumns(engineEntries);
 
 // The same list checks as Home (spec 0003, AC-20), then the engine support rules (AC-10), in every environment.
 const listProblem = featureListProblem(featureEntries, { production: VERCEL_ENV === 'production' });
 if (listProblem !== undefined) throw new Error(listProblem);
-const support = supportProblem(featureEntries, engines.rows);
+const support = supportProblem(featureEntries, engines);
 if (support !== undefined) throw new Error(support);
 
 const entries = orderFeatures(featureEntries);
-const matrix = supportMatrix(entries, engines.rows);
+const matrix = supportMatrix(entries, engines);
 const indexItems = entries.map((entry) => ({ anchor: featureSlug(entry.id), label: entry.data.tab }));
 
 const tips: LaunchTips = Object.fromEntries(
@@ -51,23 +58,45 @@ const tips: LaunchTips = Object.fromEntries(
     .map((entry) => [entry.id, { title: entry.data.title, steps: entry.data.steps, command: entry.data.command }]),
 );
 const data = toDownloadData(release);
-const copy = page.data;
+// The description names the engines through a token (spec 0013, AC-8).
+const filled = fillContent(page.data, { description: { min: 50, max: 160 } }, engineEntries, 'src/content/features-page/features-page.yaml');
+if (!filled.ok) throw new Error(`[engines] ${filled.problems.length} problem(s):\n${filled.problems.join('\n')}`);
+const copy = filled.value;
+
+// One hiding rule per engine for the engine filter: it writes the hidden keys on
+// the [data-features] wrapper around the whole page, and every matrix column cell
+// and every "Works with" item in the feature sections carries `data-engine`.
+const hideCss = engines
+  .map((engine) => `[data-features-hide~="${engine.key}"] [data-engine="${engine.key}"] { display: none; }`)
+  .join('\n');
 ---
 
 <BaseLayout title={copy.title} description={copy.description}>
+  <Fragment set:html={`<style>${hideCss}</style>`} />
   <Section class="pt-10 pb-0 md:pt-16">
-    <Container class="flex flex-col gap-10">
+    <Container>
+      <div class="flex flex-col gap-10" data-features>
       <FeaturesOpener copy={copy} matrix={matrix} />
+      <p class="-mt-4 text-caption text-fg-muted">
+        {copy.compare.lead} <Link href={compareHref}>{copy.compare.link}</Link>
+      </p>
 
       <SectionIndexed label={copy.indexLabel} items={indexItems}>
         <div class="flex flex-col">
-          {entries.map((entry) => <FeatureSection entry={entry} engines={engines.rows} copy={copy} />)}
+          {entries.map((entry) => <FeatureSection entry={entry} engines={engines} copy={copy} />)}
         </div>
       </SectionIndexed>
+      </div>
     </Container>
   </Section>
 
-  <Closing comment={closing.comment} data={data} copy={{ query, download, install }} tips={tips} />
+  <Closing
+    comment={closing.comment}
+    installLink={closing.install}
+    data={data}
+    copy={{ query, download, install, hero: { star: hero.star, allSystems: hero.allSystems } }}
+    tips={tips}
+  />
 </BaseLayout>
 
 <script>

@@ -1,10 +1,10 @@
 ---
 title: Connect through an SSH tunnel
-description: Reach a PostgreSQL, MongoDB or DocumentDB server through a bastion or jump host, signing in with a password or a private key.
+description: Reach a PostgreSQL, MySQL, MariaDB, MongoDB or DocumentDB server through a bastion or jump host, signing in with a password or a private key.
 sidebarLabel: SSH tunnel
-order: 5
-appVersion: 0.5.6
-updated: 2026-10-16
+order: 6
+appVersion: 0.5.8
+updated: 2026-12-17
 screenshot: true
 screenshotAlt: DH Studio's new connection form for PostgreSQL on the SSH Tunnel tab, with Use an SSH tunnel ticked, SSH host bastion.example.com, port 22, user app, authentication set to key and the private key ~/.ssh/id_ed25519.
 ---
@@ -13,7 +13,7 @@ screenshotAlt: DH Studio's new connection form for PostgreSQL on the SSH Tunnel 
 
 Many servers only accept connections from inside their own network. An SSH tunnel lets DH Studio sign in to a machine you can reach (a bastion or jump host) and connect to the database from there.
 
-The **SSH Tunnel** tab is on the PostgreSQL, MongoDB and Amazon DocumentDB forms. SQLite opens a file on your computer, so it has none.
+The **SSH Tunnel** tab is on the PostgreSQL, MySQL, MariaDB, MongoDB and Amazon DocumentDB forms. SQLite opens a file on your computer, so it has none.
 
 ## Set it up
 

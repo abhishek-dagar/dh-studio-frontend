@@ -6,7 +6,7 @@ import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, SITE_NAME } from './config';
 // is for islands. satori supports flexbox only, so every box is display flex.
 
 /** Length caps the content schema enforces, so the card text always fits the frame. */
-export const CARD_LIMITS = { comment: 56, query: 56, row: 40, alt: 160 } as const;
+export const CARD_LIMITS = { comment: 56, query: 56, row: 56, alt: 160 } as const;
 
 export type CardCopy = {
   readonly comment: string;

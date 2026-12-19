@@ -2,8 +2,12 @@
 // Engines.astro only maps the result to grid placement and anchor names, and
 // adding an engine to the content never touches the component.
 
-/** The icon keys an engine row may name; each one has an icon in Engines.astro. */
-export const ENGINE_ICONS = ['sqlite', 'postgresql', 'mongodb', 'documentdb'] as const;
+/**
+ * The icon keys an engine in src/content/engines/engines.yaml may name; each one
+ * has an SVG in editor/engine-icons.ts. Only the icon registry: which engines exist
+ * is the engine file's job (spec 0013).
+ */
+export const ENGINE_ICONS = ['sqlite', 'postgresql', 'mysql', 'mariadb', 'mongodb'] as const;
 
 export type EngineIcon = (typeof ENGINE_ICONS)[number];
 
@@ -55,3 +59,19 @@ export const diagramLayout = (rows: readonly { readonly icon: string }[]): Diagr
 
   return { engines, rowsPerSide: leftCount };
 };
+
+/** How many engines the stacked diagram (below lg) draws in full; the rest fold into one "+N" box. */
+export const COMPACT_SHOWN = 3;
+
+export interface CompactSplit<T> {
+  /** Drawn as full tables. */
+  readonly shown: readonly T[];
+  /** Listed by icon and name in the "+N" box; empty when everything fits. */
+  readonly more: readonly T[];
+}
+
+/** Splits the rows for the stacked diagram, in content order. */
+export const compactSplit = <T>(rows: readonly T[], shown: number = COMPACT_SHOWN): CompactSplit<T> => ({
+  shown: rows.slice(0, shown),
+  more: rows.slice(shown),
+});

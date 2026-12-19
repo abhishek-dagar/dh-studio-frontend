@@ -1,0 +1,182 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import { featureHref, featureSlug } from '../../lib/features/slug';
+import Container from '../ui/Container.astro';
+import Link from '../ui/Link.astro';
+import Section from '../ui/Section.astro';
+import { gridPreviews } from './grid';
+import { featureIcon } from './grid/feature-icons';
+
+// Home section 4 (spec 0014.2, AC-6, AC-7): one card per `home: true` feature.
+// Each card opens on a small drawn peek of the tool (decorative, aria-hidden),
+// then its lucide icon and tab name as an h3, its title as the one line, and a
+// "More about" link to its section on /features/. The link stretches over the
+// whole card, so the card is one target and still one tab stop.
+// Layout is a bento: from lg a six column grid where cards span 4 2, 2 4, 3 3;
+// from sm two columns with the wide ones spanning both; one column below.
+interface Props {
+  copy: { readonly heading: string; readonly lead: string; readonly moreLink: string; readonly allLink: string };
+  /** Already in display order, all `home: true`. */
+  entries: readonly CollectionEntry<'features'>[];
+}
+
+const { copy, entries } = Astro.props;
+
+// The bento rhythm repeats every six cards: wide, narrow, narrow, wide, half, half.
+const SPANS = [
+  'sm:col-span-2 lg:col-span-4',
+  'lg:col-span-2',
+  'lg:col-span-2',
+  'sm:col-span-2 lg:col-span-4',
+  'lg:col-span-3',
+  'lg:col-span-3',
+] as const;
+
+const cards = entries.map((entry, index) => ({
+  entry,
+  Icon: featureIcon(entry.id, entry.data.icon),
+  Preview: gridPreviews[featureSlug(entry.id)],
+  href: featureHref(entry.id),
+  span: SPANS[index % SPANS.length],
+}));
+---
+
+<Section id="features" labelledby="features-heading">
+  <Container class="flex flex-col gap-8 lg:gap-12">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+      <div class="flex max-w-(--width-prose) flex-col gap-3">
+        <h2 id="features-heading" class="text-h2">{copy.heading}</h2>
+        <p class="text-lead text-fg-muted">{copy.lead}</p>
+      </div>
+      <Link href="/features/" class="inline-flex shrink-0 items-center gap-1.5 self-start lg:self-auto">
+        {copy.allLink}
+        <ArrowRight class="size-4" aria-hidden="true" />
+      </Link>
+    </div>
+
+    <ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-6" role="list">
+      {
+        cards.map(({ entry, Icon, Preview, href, span }) => (
+          <li class:list={['feature-card surface relative flex flex-col overflow-hidden rounded-surface border border-line bg-surface shadow-(--highlight)', span]}>
+            <div class="peek relative h-52 overflow-hidden border-b border-line bg-ground" aria-hidden="true">
+              {Preview === undefined ? (
+                <span class="absolute inset-0 grid place-items-center text-fg-muted">
+                  <Icon size={40} stroke-width={1.25} />
+                </span>
+              ) : (
+                <div class="peek-stage">
+                  <Preview />
+                </div>
+              )}
+            </div>
+            <div class="flex grow flex-col gap-2 p-6">
+              <div class="flex items-center gap-2.5">
+                <Icon size={18} stroke-width={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+                <h3 class="text-h3">{entry.data.tab}</h3>
+              </div>
+              <p class="grow text-fg-muted">{entry.data.title}</p>
+              <p class="mt-2">
+                <Link href={href} class="feature-card-link inline-flex items-center gap-1.5">
+                  {`${copy.moreLink} ${entry.data.tab}`}
+                  <ArrowRight class="feature-card-arrow size-4" aria-hidden="true" />
+                </Link>
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </Container>
+</Section>
+
+<style>
+  /* The link covers the whole card, so a click anywhere opens the feature. */
+  .feature-card :global(.feature-card-link)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .feature-card {
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .feature-card:hover,
+  .feature-card:focus-within {
+    border-color: var(--line-strong);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .feature-card :global(.feature-card-arrow) {
+      transition: translate var(--dur-fast) var(--ease-out);
+    }
+
+    .feature-card:hover :global(.feature-card-arrow) {
+      translate: 0.2rem 0;
+    }
+  }
+
+  /*
+   * The peek: a small drawing of the tool on the card's ground, set in from the
+   * top left and running off the right and bottom edges, so it reads as a glimpse
+   * of the app rather than a full screenshot.
+   */
+  .peek-stage {
+    position: absolute;
+    inset: 1.5rem auto auto 1.5rem;
+    font-size: var(--text-caption);
+    line-height: 1.5;
+    color: var(--fg);
+  }
+
+  .peek-stage :global(.peek-panel) {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: var(--highlight);
+    overflow: hidden;
+  }
+
+  /* One floating layer per peek at most, like the app's own menus. */
+  .peek-stage :global(.peek-float) {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-field);
+    background: var(--floating);
+    box-shadow: var(--highlight), var(--shadow-floating);
+  }
+
+  /* The selected table or block, outlined in the accent like the app's schema canvas. */
+  .peek-stage :global(.peek-selected) {
+    outline: 1px solid var(--action);
+    outline-offset: -1px;
+  }
+
+  .peek-stage :global(.peek-relation path) {
+    stroke: var(--action);
+  }
+
+  .peek-stage :global(.peek-relation .peek-arrow) {
+    fill: var(--action);
+    stroke: none;
+  }
+
+  .peek-stage :global(.peek-caret) {
+    border-inline-end: 1.5px solid var(--fg);
+    padding-inline-end: 1px;
+  }
+
+  @media (forced-colors: active) {
+    .feature-card,
+    .peek-stage :global(.peek-panel),
+    .peek-stage :global(.peek-float) {
+      border-color: CanvasText;
+      box-shadow: none;
+    }
+
+    .peek-stage :global(.peek-relation path) {
+      stroke: CanvasText;
+    }
+  }
+</style>

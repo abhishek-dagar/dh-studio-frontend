@@ -11,11 +11,13 @@ import { shotFileNames, shotName } from '../../lib/docs/shots';
 interface Props {
   /** The guide's id, `connect/postgresql`. */
   id: string;
+  /** One of the guide's named pictures, for a `{screenshot:<name>}` line (spec 0015); absent for its main one. */
+  shot?: string | undefined;
   alt: string;
 }
 
-const { id, alt } = Astro.props;
-const names = shotFileNames(id);
+const { id, shot, alt } = Astro.props;
+const names = shotFileNames(id, shot);
 const dark = docsShots.get(names.dark);
 const light = docsShots.get(names.light);
 const shots =
@@ -36,7 +38,7 @@ const widths = dark === undefined ? [] : [...[480, 800, 1200].filter((width) => 
     <figure class="docs-block docs-shot">
       <div class="grid aspect-4/3 place-items-center bg-ground" role="img" aria-label={alt}>
         <span class="text-caption text-fg-muted" aria-hidden="true">
-          Screenshot placeholder: {shotName(id)}
+          Screenshot placeholder: {shotName(id, shot)}
         </span>
       </div>
     </figure>

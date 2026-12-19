@@ -1,0 +1,41 @@
+---
+import type { GridTool } from '../../lib/compare/model';
+import Link from '../ui/Link.astro';
+
+// One competitor's note (spec 0011, AC-7): an h2 with the tool's name and edition,
+// where it wins, where DH Studio differs, who should pick it, and a link to the
+// tool's own site. `data-tool` lets the picker hide it with the tool (AC-11).
+interface Props {
+  tool: GridTool;
+  selfName: string;
+  copy: { readonly wins: string; readonly differs: string; readonly bestFor: string; readonly site: string };
+}
+
+const { tool, selfName, copy } = Astro.props;
+const headingId = `compare-note-${tool.id}`;
+const parts =
+  tool.note === undefined
+    ? []
+    : [
+        { label: copy.wins, text: tool.note.wins },
+        { label: copy.differs.replace('{self}', selfName), text: tool.note.differs },
+        { label: copy.bestFor, text: tool.note.bestFor },
+      ];
+---
+
+<section aria-labelledby={headingId} data-tool={tool.id} class="flex flex-col gap-5 border-t border-line pt-8">
+  <h2 id={headingId} class="text-h2">{tool.label}</h2>
+  <dl class="grid gap-5 md:grid-cols-3 md:gap-8">
+    {
+      parts.map((part) => (
+        <div class="flex flex-col gap-1.5">
+          <dt class="text-caption font-medium text-fg-muted">{part.label}</dt>
+          <dd class="text-body">{part.text}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <p class="text-caption">
+    <Link href={tool.site}>{copy.site.replace('{tool}', tool.name)}</Link>
+  </p>
+</section>

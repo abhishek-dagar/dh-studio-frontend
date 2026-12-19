@@ -37,4 +37,4 @@ The builds aren't code signed yet, so the first time you open a downloaded copy,
 
 {requirements}
 
-Once DH Studio is open, add your first connection: [SQLite](/docs/connect/sqlite/), [PostgreSQL](/docs/connect/postgresql/) or [MongoDB](/docs/connect/mongodb/).
+Once DH Studio is open, add your first connection: {engineLinks:or}.
