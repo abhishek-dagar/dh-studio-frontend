@@ -1,7 +1,8 @@
 ---
-import { diagramLayout, type EngineIcon } from '../../lib/home/engines';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import { compactSplit, diagramLayout } from '../../lib/home/engines';
 import DiagramTable from '../editor/DiagramTable.astro';
-import { engineIcons } from '../editor/engine-icons';
+import { engineIcon } from '../editor/engine-icons';
 import EditorPane from '../editor/EditorPane.astro';
 import Container from '../ui/Container.astro';
 import Section from '../ui/Section.astro';
@@ -11,14 +12,22 @@ import Section from '../ui/Section.astro';
 // schema designer. No island and no JavaScript. The meaning lives in the list
 // (each engine's name and sentence); the hub, the field rows and the lines are
 // decoration. Placement comes from `diagramLayout`, so adding an engine is a
-// content change only (plus its icon in editor/engine-icons.ts).
+// content change only (plus its icon in editor/engine-icons.ts). Names, icons and
+// order come from src/content/engines/engines.yaml (spec 0013, AC-5).
+//
+// Below lg the diagram stacks, so only the first engines are drawn in full and
+// the rest fold into one `+N` box at the end of the spine. The box is a native
+// <details>, closed by default, that opens to the folded engines' icons and
+// names, so it works by keyboard and without JavaScript. The folded items also
+// stay in the list for screen readers, with their sentences.
 interface Props {
   engines: {
     readonly heading: string;
     readonly hub: string;
+    readonly more: string;
     readonly rows: readonly {
       readonly name: string;
-      readonly icon: EngineIcon;
+      readonly icon: string;
       readonly what: string;
       readonly fields: readonly { readonly name: string; readonly type: string }[];
     }[];
@@ -29,10 +38,25 @@ const { engines } = Astro.props;
 
 const layout = diagramLayout(engines.rows);
 const placed = engines.rows.map((row, index) => ({ row, place: layout.engines[index]! }));
+const { shown, more } = compactSplit(engines.rows);
 
+// The hub lists the shown engines, then one `+N` row for the folded ones at
+// every width. That row carries all the folded engines' anchor names, so on
+// wide screens their relation lines start from it.
+const shownHubs = layout.engines.slice(0, shown.length);
+const foldedHubs = layout.engines.slice(shown.length);
 const hubRows = [
   { name: 'id', kind: 'key' as const },
-  ...layout.engines.map((engine) => ({ name: engine.key, kind: 'link' as const, anchor: engine.hubAnchor })),
+  ...shownHubs.map((engine) => ({ name: engine.key, kind: 'link' as const, anchor: engine.hubAnchor })),
+  ...(foldedHubs.length === 0
+    ? []
+    : [
+        {
+          name: `+${foldedHubs.length} ${engines.more}`,
+          kind: 'link' as const,
+          anchor: foldedHubs.map((engine) => engine.hubAnchor).join(', '),
+        },
+      ]),
 ];
 
 const lineParts = ['hub', 'lane', 'engine'] as const;
@@ -50,10 +74,15 @@ const lineParts = ['hub', 'lane', 'engine'] as const;
 
         <ul class="engines-list" role="list" aria-label="Engines">
           {
-            placed.map(({ row, place }) => {
-              const Icon = engineIcons[row.icon];
+            placed.map(({ row, place }, index) => {
+              const Icon = engineIcon(row.icon);
               return (
-                <li class="engines-item" data-side={place.side} style={`--row: ${place.sideIndex + 1}`}>
+                <li
+                  class="engines-item"
+                  data-side={place.side}
+                  data-folded={index >= shown.length ? '' : undefined}
+                  style={`--row: ${place.sideIndex + 1}`}
+                >
                   <DiagramTable
                     name={row.name}
                     headingLevel={3}
@@ -69,6 +98,33 @@ const lineParts = ['hub', 'lane', 'engine'] as const;
             })
           }
         </ul>
+
+        {
+          more.length > 0 && (
+            <div class="engines-more">
+              <details class="diagram-table">
+                <summary class="diagram-table-head">
+                  <span class="diagram-table-name">
+                    +{more.length} {engines.more}
+                  </span>
+                  <ChevronDown class="engines-more-chevron" aria-hidden="true" />
+                </summary>
+                <ul class="engines-more-list" role="list">
+                  {more.map((row) => {
+                    const Icon = engineIcon(row.icon);
+                    return (
+                      <li class="diagram-table-row">
+                        <Icon aria-hidden="true" />
+                        <span class="diagram-table-row-name">{row.name}</span>
+                        <span />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            </div>
+          )
+        }
 
         {
           layout.engines.flatMap((engine) =>
@@ -109,6 +165,11 @@ const lineParts = ['hub', 'lane', 'engine'] as const;
     display: none;
   }
 
+  /* The folded engines' box only exists in the stacked layout. */
+  .engines-more {
+    display: none;
+  }
+
   /*
    * Below lg: the hub on top, the engines under it, joined by one spine on the
    * left. Each item's border is the spine; the last item draws its piece down to
@@ -130,6 +191,114 @@ const lineParts = ['hub', 'lane', 'engine'] as const;
       padding-inline-start: calc(1rem + 1px);
       border-inline-start: 0;
       clip-path: inset(0);
+    }
+
+    /* Folded engines leave the picture but stay in the list for screen readers. */
+    .engines-item[data-folded] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* With a fold, the last drawn item keeps its spine running on to the box. */
+    .engines-diagram:has(.engines-more) .engines-item:not([data-folded]) {
+      padding-inline-start: 1rem;
+      border-inline-start: 1px solid var(--action);
+      clip-path: none;
+    }
+
+    .engines-diagram:has(.engines-more) .engines-item:last-child :global([data-kind='key'])::after {
+      content: none;
+    }
+
+    /* The box ends the spine, like a last item: its branch meets the head. */
+    .engines-more {
+      display: block;
+      margin-inline-start: 1rem;
+      padding-top: 1.5rem;
+      padding-inline-start: calc(1rem + 1px);
+      clip-path: inset(0);
+    }
+
+    .engines-more .diagram-table-head {
+      position: relative;
+    }
+
+    .engines-more .diagram-table-head::before {
+      content: '';
+      position: absolute;
+      top: calc(50% - 0.5px);
+      right: calc(100% + 1px);
+      width: calc(1rem + 1px);
+      height: 1px;
+      background: var(--action);
+    }
+
+    .engines-more .diagram-table-head::after {
+      content: '';
+      position: absolute;
+      right: calc(100% + 1rem + 1px);
+      bottom: 50%;
+      width: 1px;
+      height: 100vh;
+      background: var(--action);
+    }
+
+    /* The head is the disclosure's button: no default marker, a chevron at the end. */
+    .engines-more summary {
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .engines-more summary::-webkit-details-marker {
+      display: none;
+    }
+
+    /* The site's focus ring, kept inside the box so the clip doesn't cut it. */
+    .engines-more summary:focus-visible {
+      outline-offset: -3px;
+    }
+
+    .engines-more summary:hover {
+      background: var(--surface);
+    }
+
+    /* Closed, the head is the whole box: round all its corners, no rule under it. */
+    .engines-more details:not([open]) summary {
+      border-bottom: 0;
+      border-radius: calc(var(--radius-field) - 1px);
+    }
+
+    .engines-more-chevron {
+      flex: none;
+      width: 0.875rem;
+      height: 0.875rem;
+      margin-inline-start: auto;
+      color: var(--fg-muted);
+    }
+
+    .engines-more details[open] .engines-more-chevron {
+      rotate: 180deg;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .engines-more-chevron {
+        transition: rotate 150ms ease;
+      }
+    }
+
+    .engines-more-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* Engine icons in the text color, like the full tables' headers. */
+    .engines-more .diagram-table-row > :global(svg) {
+      color: var(--fg);
     }
 
     .engines-item :global([data-kind='key']) {
@@ -289,7 +458,9 @@ const lineParts = ['hub', 'lane', 'engine'] as const;
     .engines-line,
     .engines-line::after,
     .engines-item :global([data-kind='key'])::before,
-    .engines-item :global([data-kind='key'])::after {
+    .engines-item :global([data-kind='key'])::after,
+    .engines-more .diagram-table-head::before,
+    .engines-more .diagram-table-head::after {
       forced-color-adjust: none;
       background: CanvasText;
     }

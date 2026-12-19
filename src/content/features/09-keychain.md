@@ -3,18 +3,18 @@ order: 9
 title: Passwords stay encrypted on your computer
 tab: Saved passwords
 home: true
+icon: key-round
+proof:
+  - src-tauri/src/secret_store/mod.rs
 image: ../../assets/screenshots/connection-form.png
 imageLight: ../../assets/screenshots/connection-form-light.png
-alt: The new connection dialog offering SQLite, PostgreSQL, MongoDB and Amazon DocumentDB, with PostgreSQL selected
-cards:
-  - { kind: connectionFields, x: '-4%', y: '30%', width: '30%' }
-  - { kind: connectionTest, x: '70%', y: '0%', width: '30%' }
-  - { kind: keychain, x: '48%', y: '85%', width: '31%' }
+alt: The new connection dialog offering SQLite, PostgreSQL, MySQL, MariaDB, MongoDB and Amazon DocumentDB, with PostgreSQL selected
 engines:
   sqlite: { level: none, note: 'a file, no password' }
   postgresql: { level: full }
+  mysql: { level: full }
+  mariadb: { level: full }
   mongodb: { level: full }
-  documentdb: { level: full }
 capabilities:
   - title: Encrypted on your computer
     text: Connection passwords are saved encrypted in DH Studio's own store, never in a plain file.

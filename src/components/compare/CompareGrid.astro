@@ -1,0 +1,137 @@
+---
+import type { CellLevel, CompareModel } from '../../lib/compare/model';
+import type { SupportLevel } from '../../lib/features/support';
+import { resultGridClass } from '../../lib/ui/result';
+import { levelIcon } from '../features/level-icons';
+
+// The comparison grid (spec 0011, AC-2 to AC-4): fact rows by tool columns, DH
+// Studio first. A yes, partly or no cell draws the Features level icon beside its
+// text, with the level word as hidden text, so nothing rests on the icon or color.
+// Each sourced cell links its footnote to the Sources list. Every column cell
+// carries `data-tool`, so the picker's generated CSS can hide it (AC-11).
+// Below md the grid stacks, each fact a block naming each tool.
+interface Props {
+  model: CompareModel;
+  copy: {
+    readonly caption: string;
+    readonly factHeader: string;
+    readonly sourceLabel: string;
+    readonly levels: { readonly yes: string; readonly partly: string; readonly no: string };
+  };
+}
+
+const { model, copy } = Astro.props;
+
+const SUPPORT: Readonly<Record<Exclude<CellLevel, 'info'>, SupportLevel>> = { yes: 'full', partly: 'partial', no: 'none' };
+---
+
+<table class:list={[resultGridClass({ stack: true }), 'compare-grid']} role="table" data-reveal data-compare-reveal>
+  <caption>{copy.caption}</caption>
+  <thead role="rowgroup">
+    <tr role="row">
+      <th scope="col" role="columnheader">{copy.factHeader}</th>
+      {
+        model.tools.map((tool) => (
+          <th scope="col" role="columnheader" data-tool={tool.id}>
+            {tool.name}
+            {tool.edition !== null && <span class="block font-normal">{tool.edition}</span>}
+          </th>
+        ))
+      }
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    {
+      model.rows.map((row) => (
+        <tr role="row">
+          <th scope="row" role="rowheader" class="font-medium">
+            {row.label}
+          </th>
+          {row.cells.map((cell, index) => {
+            const tool = model.tools[index];
+            const level = cell.level === 'info' ? undefined : SUPPORT[cell.level];
+            const Icon = level === undefined ? undefined : levelIcon(level);
+            return (
+              <td role="cell" data-label={tool?.label} data-tool={cell.tool}>
+                <span class:list={['compare-cell', { 'text-fg-muted': cell.level === 'no' }]}>
+                  {Icon !== undefined && (
+                    <Icon
+                      class:list={[
+                        'level-icon mt-0.5 size-3.5 shrink-0',
+                        {
+                          'text-[#68D7A1] fill-[#132C20]': cell.level === 'yes',
+                          'rounded-full border border-dashed border-line-strong': cell.level === 'no',
+                        },
+                      ]}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>
+                    {cell.level !== 'info' && <span class="sr-only">{copy.levels[cell.level]}: </span>}
+                    {cell.text}
+                    {cell.footnote !== undefined && (
+                      <sup class="compare-ref">
+                        <a href={`#compare-source-${cell.footnote}`}>
+                          <span class="sr-only">{copy.sourceLabel} </span>
+                          {cell.footnote}
+                        </a>
+                      </sup>
+                    )}
+                  </span>
+                </span>
+              </td>
+            );
+          })}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style is:global>
+  .compare-grid tbody :is(td, th) {
+    vertical-align: top;
+  }
+
+  .compare-cell {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+  }
+
+  .compare-ref {
+    margin-inline-start: 0.125rem;
+    font-size: 0.6875rem;
+    line-height: 0;
+  }
+
+  .compare-ref a {
+    color: var(--fg-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .compare-ref a:hover {
+    color: var(--fg);
+  }
+
+  /* From md the five columns keep a readable width and the frame scrolls inside itself. */
+  @media (min-width: 48rem) {
+    .compare-grid {
+      min-width: 52rem;
+    }
+  }
+
+  /* Stacked, each fact names its block across both cell columns. */
+  @media (max-width: 47.99rem) {
+    .compare-grid.stack tbody th[scope='row'] {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .compare-grid .level-icon {
+      color: CanvasText;
+    }
+  }
+</style>

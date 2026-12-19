@@ -1,0 +1,36 @@
+---
+// Compare tables peek: two copies of a table side by side, the rows that differ
+// marked like the app's diff. Decorative.
+const rows = [
+  { id: '1041', left: 'paid', right: 'paid', mark: '=' },
+  { id: '1042', left: 'pending', right: 'refunded', mark: '~' },
+  { id: '1043', left: 'paid', right: 'paid', mark: '=' },
+  { id: '1044', left: '', right: 'paid', mark: '+' },
+] as const;
+const markClass = { '=': 'text-fg-muted', '~': 'text-syntax-keyword', '+': 'text-syntax-string' } as const;
+---
+
+<div class="peek-panel w-[34rem]">
+  <div class="flex items-center gap-2 border-b border-line bg-ground px-3 py-1.5 font-mono">
+    <span class="rounded-inset border border-line bg-surface px-1.5 py-0.5">orders</span>
+    <span class="font-sans text-fg-muted">with</span>
+    <span class="rounded-inset border border-line bg-surface px-1.5 py-0.5">orders_staging</span>
+    <span class="ml-auto font-sans text-fg-muted">1 added · 1 changed</span>
+  </div>
+  <div class="grid grid-cols-[1.5rem_4rem_1fr_1fr] font-mono">
+    <span class="border-b border-line px-2 py-1" />
+    <span class="border-b border-line py-1 font-sans text-fg-muted">id</span>
+    <span class="border-b border-l border-line px-2 py-1 font-sans text-fg-muted">status · orders</span>
+    <span class="border-b border-l border-line px-2 py-1 font-sans text-fg-muted">status · staging</span>
+    {
+      rows.map((row) => (
+        <>
+          <span class:list={['border-b border-line px-2 py-1 text-center', markClass[row.mark], row.mark !== '=' && 'bg-wash']}>{row.mark}</span>
+          <span class:list={['border-b border-line py-1', row.mark !== '=' && 'bg-wash']}>{row.id}</span>
+          <span class:list={['border-b border-l border-line px-2 py-1', row.mark !== '=' && 'bg-wash', row.mark === '~' && 'text-fg-muted line-through']}>{row.left}</span>
+          <span class:list={['border-b border-l border-line px-2 py-1', row.mark !== '=' && 'bg-wash', row.mark !== '=' && markClass[row.mark]]}>{row.right}</span>
+        </>
+      ))
+    }
+  </div>
+</div>

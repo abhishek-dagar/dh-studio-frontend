@@ -4,7 +4,7 @@ description: Every DH Studio keyboard shortcut on macOS, Windows and Linux, from
 sidebarLabel: Keyboard shortcuts
 order: 1
 appVersion: 0.5.6
-updated: 2026-10-16
+updated: 2026-12-17
 screenshot: true
 screenshotAlt: DH Studio's Settings dialog on the Shortcuts section, listing default shortcuts such as Open command palette (⌘ P), Run query (⌘ Return) and Save (⌘ S), each with a Change button and a reset button.
 ---

@@ -1,0 +1,65 @@
+# DH Studio's own facts (spec 0011). Each source is a file in the app repo,
+# linked on GitHub at blob/HEAD, that proves the cell citing it.
+# `databases.text` fills {engines:comma} from src/content/engines/engines.yaml (spec 0013, AC-13).
+name: DH Studio
+edition: null
+order: 0
+self: true
+site: https://github.com/OnlyDev-India/data-hive-studio
+
+sources:
+  - id: mongoEdit
+    title: MongoDB editing code (crates/dh-core/src/db/mongodb/edit.rs)
+    path: crates/dh-core/src/db/mongodb/edit.rs
+  - id: license
+    title: LICENSE (Apache 2.0)
+    path: LICENSE
+  - id: applyChanges
+    title: Review and apply changes dialog (src/shared/components/apply-changes-dialog.tsx)
+    path: src/shared/components/apply-changes-dialog.tsx
+  - id: registry
+    title: Database driver registry (crates/dh-core/src/db/registry.rs)
+    path: crates/dh-core/src/db/registry.rs
+  - id: tauri
+    title: Tauri app config (src-tauri/tauri.conf.json)
+    path: src-tauri/tauri.conf.json
+  - id: release
+    title: Release workflow (.github/workflows/release.yml)
+    path: .github/workflows/release.yml
+
+cells:
+  mongodb:
+    level: 'yes'
+    text: Yes, with editing
+    source: mongoEdit
+    checked: 2026-12-17
+  price:
+    level: 'yes'
+    text: Free
+    source: license
+    checked: 2026-12-17
+  license:
+    level: 'yes'
+    text: Yes, Apache 2.0
+    source: license
+    checked: 2026-12-17
+  edits:
+    level: 'yes'
+    text: Yes, review shows old and new values
+    source: applyChanges
+    checked: 2026-12-17
+  databases:
+    level: info
+    text: '{engines:comma}'
+    source: registry
+    checked: 2026-12-17
+  builtOn:
+    level: info
+    text: Tauri (Rust core, system web view)
+    source: tauri
+    checked: 2026-12-17
+  platforms:
+    level: info
+    text: macOS, Windows, Linux
+    source: release
+    checked: 2026-12-17

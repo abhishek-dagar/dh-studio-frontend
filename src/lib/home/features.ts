@@ -1,4 +1,4 @@
-// The feature browser's list checks (spec 0003, AC-18 and AC-20). Pure: the
+// The features list checks (spec 0003, AC-18 and AC-20; Home's grid, spec 0014.2). Pure: the
 // page reads the collection and decides what to do with the result.
 
 export interface FeatureEntryLike {
@@ -6,15 +6,15 @@ export interface FeatureEntryLike {
   readonly data: { readonly order: number; readonly image?: unknown; readonly home?: boolean };
 }
 
-/** The entries Home's browser shows (spec 0008, AC-14): only `home: true`, in the order given. */
+/** The entries Home's grid shows (spec 0014.2, AC-6): only `home: true`, in the order given. */
 export const homeFeatures = <T extends FeatureEntryLike>(entries: readonly T[]): readonly T[] =>
   entries.filter((entry) => entry.data.home === true);
 
-/** Why Home's browser can't be built, or undefined: it needs at least one `home: true` entry (spec 0008, AC-10). */
+/** Why Home's grid can't be built, or undefined: it needs at least one `home: true` entry (spec 0008, AC-10). */
 export const homeListProblem = (entries: readonly FeatureEntryLike[]): string | undefined =>
   homeFeatures(entries).length > 0
     ? undefined
-    : '[features] Home needs at least one feature with `home: true` in src/content/features/, or its feature browser renders empty.';
+    : '[features] Home needs at least one feature with `home: true` in src/content/features/, or its feature grid renders empty.';
 
 /** The entries in sidebar order, as a new array. */
 export const orderFeatures = <T extends FeatureEntryLike>(entries: readonly T[]): readonly T[] =>

@@ -74,6 +74,12 @@ export type DownloadCopy = {
   readonly pageLink: string;
 };
 
+/** The hero's action copy, from the `home` entry's `hero` block (spec 0014). */
+export type HeroActionCopy = {
+  readonly star: string;
+  readonly allSystems: string;
+};
+
 /** The download page's own island copy, from the `download` entry (spec 0005). */
 export type PageCopy = {
   readonly skipNote: string;

@@ -1,42 +1,209 @@
 ---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import { VERCEL_ENV } from 'astro:env/server';
+import Pause from '@lucide/astro/icons/pause';
+import Play from '@lucide/astro/icons/play';
+import AppWindow from '../editor/AppWindow.astro';
 import EditorLine from '../editor/EditorLine.astro';
+import EditorPane from '../editor/EditorPane.astro';
 import Container from '../ui/Container.astro';
 import Link from '../ui/Link.astro';
 import Section from '../ui/Section.astro';
 import { DownloadQuery } from '../../islands/DownloadQuery';
-import type { DownloadCopy, DownloadData, InstallCopy, LaunchTips, QueryCopy } from '../../lib/home/download';
-import { repoUrl } from '../../lib/site';
+import type { DownloadCopy, DownloadData, HeroActionCopy, InstallCopy, LaunchTips, QueryCopy } from '../../lib/home/download';
+import { HERO_MEDIA, heroMedia, heroMediaProblem, type ThemeMedia } from '../../lib/home/media';
+import { SITE_NAME } from '../../lib/seo/config';
+import { licenseUrl } from '../../lib/site';
+import { buttonClass } from '../../lib/ui/button';
 
-// The Home hero (spec 0003, slice 1): an editor session whose first comment
-// line is the headline, a query for downloads where the OS is yours, and its
-// result. The island owns everything that depends on the visitor; the headline
-// is static Astro passed in as line 1, so it is never hydrated.
+// The Home hero (spec 0014): an editor pane whose first comment line is the
+// headline, the subhead, the download and Star action row (the island's
+// `heroCompact` form), the trust line, then the staged edit recording in an
+// app window. The headline is static Astro, never hydrated.
 interface Props {
-  hero: { readonly headline: string; readonly subline: string; readonly openSource: string; readonly viewSource: string };
+  hero: HeroActionCopy & {
+    readonly headline: string;
+    readonly subline: string;
+    readonly trust: readonly string[];
+    readonly video: { readonly description: string; readonly pause: string; readonly play: string };
+  };
   data: DownloadData;
   copy: { readonly query: QueryCopy; readonly download: DownloadCopy; readonly install: InstallCopy };
   tips: LaunchTips;
 }
 
 const { hero, data, copy, tips } = Astro.props;
+
+// The trust item that links to the license (AC-2). home.yaml names it the same way.
+const LICENSE_ITEM = 'Apache 2.0';
+
+// Which recording files exist decides what each theme plays (AC-10, AC-11).
+const posters = import.meta.glob<ImageMetadata>('../../assets/media/*.png', { eager: true, import: 'default' });
+const posterFor = (path: string): ImageMetadata | undefined => posters[path.replace(/^src\/assets/, '../../assets')];
+const present = new Set(
+  Object.values(HERO_MEDIA).filter((path) => (path.startsWith('public/') ? existsSync(join(process.cwd(), path)) : posterFor(path) !== undefined)),
+);
+const media = heroMedia(present);
+const problem = heroMediaProblem(media, { production: VERCEL_ENV === 'production' });
+if (problem !== undefined) throw new Error(problem);
+if (media.missingTwins.length > 0) console.warn(`[home] Hero light twin missing, the dark recording plays in both themes: ${media.missingTwins.join(', ')}`);
+if (media.missing.length > 0) console.warn(`[home] Hero recording missing, showing a placeholder: ${media.missing.join(', ')}`);
+
+// Each poster as one WebP at the recording's own width (AC-8).
+const posterUrl = async (theme: ThemeMedia): Promise<string | undefined> => {
+  const image = posterFor(theme.poster);
+  return image === undefined ? undefined : (await getImage({ src: image, format: 'webp', width: 1200 })).src;
+};
+
+const videos = await Promise.all(
+  [
+    { theme: 'dark', files: media.dark },
+    { theme: 'light', files: media.light },
+  ].flatMap(({ theme, files }) =>
+    files === undefined ? [] : [posterUrl(files).then((poster) => ({ theme, src: files.video, poster }))],
+  ),
+);
+// With one theme only, its video shows in both themes, so it carries no theme mark.
+const themed = videos.length > 1;
+const descriptionId = 'hero-video-description';
 ---
 
-<Section class="pt-10 md:pt-16">
+<Section id="download" class="pt-10 md:pt-16">
   <Container>
-    <DownloadQuery client:idle data={data} copy={copy} tips={tips}>
+    <EditorPane tabs={[{ label: 'welcome.sql', current: true }]}>
       <EditorLine size="display" class="hero-headline">
         <h1><span class="hero-comment" aria-hidden="true">--</span> {hero.headline}</h1>
       </EditorLine>
-    </DownloadQuery>
 
-    <div class="mt-8 flex max-w-(--width-prose) flex-col gap-3 md:ps-[calc(1px+var(--editor-gutter)+var(--editor-code-gap))]">
-      <p class="text-lead text-fg-muted">{hero.subline}</p>
-      <p class="text-fg-muted">
-        {hero.openSource} <Link href={repoUrl}>{hero.viewSource}</Link>
-      </p>
-    </div>
+      <div class="hero-body flex flex-col gap-6 font-sans text-[1rem] leading-normal md:ps-[calc(var(--editor-gutter)+var(--editor-code-gap))] md:pe-5">
+        <p class="max-w-(--width-prose) text-lead text-fg-muted">{hero.subline}</p>
+
+        <DownloadQuery
+          client:idle
+          form="heroCompact"
+          data={data}
+          copy={{ ...copy, hero: { star: hero.star, allSystems: hero.allSystems } }}
+          tips={tips}
+        />
+
+        <ul class="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
+          {
+            hero.trust.map((item, index) => (
+              <li class="flex items-center gap-2">
+                {index > 0 && <span aria-hidden="true">·</span>}
+                {item === LICENSE_ITEM ? <Link href={licenseUrl}>{item}</Link> : item}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </EditorPane>
+
+    <AppWindow title={SITE_NAME} class="mt-10 md:mt-14">
+      <div slot="body" class="hero-video" data-hero-video data-pause={hero.video.pause} data-play={hero.video.play}>
+        {
+          videos.length > 0 ? (
+            <>
+              {videos.map((video) => (
+                <video
+                  src={video.src}
+                  poster={video.poster}
+                  width="1200"
+                  height="720"
+                  muted
+                  loop
+                  playsinline
+                  controls
+                  preload="metadata"
+                  aria-describedby={descriptionId}
+                  data-shot-theme={themed ? video.theme : undefined}
+                />
+              ))}
+              <button
+                type="button"
+                hidden
+                data-hero-video-toggle
+                class={buttonClass({ variant: 'secondary', size: 'md', className: 'hero-video-toggle' })}
+              >
+                <Pause class="hero-video-icon-pause" aria-hidden="true" />
+                <Play class="hero-video-icon-play" aria-hidden="true" />
+                <span data-hero-video-label>{hero.video.play}</span>
+              </button>
+            </>
+          ) : (
+            <div class="hero-video-placeholder">
+              <p>Missing hero recording: {media.missing.join(', ')}</p>
+            </div>
+          )
+        }
+        <p id={descriptionId} class="sr-only">{hero.video.description}</p>
+      </div>
+    </AppWindow>
   </Container>
 </Section>
+
+<script>
+  // The hero recording's pause and play (spec 0014, AC-9, AC-10). Without
+  // JavaScript the video keeps its native controls and never autoplays. With
+  // it, the controls give way to one Pause or Play button; the video plays
+  // muted once it scrolls into view, unless reduced motion is on, and only the
+  // video for the current theme plays.
+  const setup = (root: HTMLElement) => {
+    const videos = [...root.querySelectorAll('video')];
+    const button = root.querySelector<HTMLButtonElement>('[data-hero-video-toggle]');
+    const label = root.querySelector<HTMLElement>('[data-hero-video-label]');
+    if (videos.length === 0 || button === null || label === null) return;
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let wanted = !reduced.matches;
+    let inView = false;
+
+    const render = () => {
+      label.textContent = (wanted ? root.dataset.pause : root.dataset.play) ?? '';
+      button.toggleAttribute('data-playing', wanted);
+    };
+
+    const sync = () => {
+      const shown = videos.find((video) => video.getClientRects().length > 0);
+      videos.filter((video) => video !== shown || !wanted || !inView).forEach((video) => video.pause());
+      if (shown !== undefined && wanted && inView) {
+        shown.play().catch(() => {
+          wanted = false;
+          render();
+        });
+      }
+      render();
+    };
+
+    videos.forEach((video) => {
+      video.controls = false;
+      video.muted = true;
+    });
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      wanted = !wanted;
+      sync();
+    });
+
+    new IntersectionObserver(([entry]) => {
+      inView = entry?.isIntersecting ?? false;
+      sync();
+    }).observe(root);
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    reduced.addEventListener('change', (event) => {
+      if (!event.matches) return;
+      wanted = false;
+      sync();
+    });
+    render();
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-hero-video]');
+  if (root !== null) setup(root);
+</script>
 
 <style is:global>
   /*
@@ -49,9 +216,8 @@ const { hero, data, copy, tips } = Astro.props;
     max-inline-size: 19ch;
   }
 
-  /* depth.css spaces a headline line from the next one as a sibling; here the query sits in the island's group. */
   .hero-headline {
-    margin-block-end: 0.75rem;
+    margin-block-end: 1.25rem;
   }
 
   .hero-comment {
@@ -59,5 +225,40 @@ const { hero, data, copy, tips } = Astro.props;
     font-family: var(--font-mono);
     font-weight: 400;
     letter-spacing: -0.18em;
+  }
+
+  /* The recording scales with the window, keeping 5 by 3 (AC-14). */
+  .hero-video {
+    position: relative;
+  }
+
+  .hero-video video {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 5 / 3;
+    vertical-align: top;
+  }
+
+  .hero-video-toggle {
+    position: absolute;
+    inset-block-end: 0.75rem;
+    inset-inline-end: 0.75rem;
+  }
+
+  .hero-video-toggle:not([data-playing]) .hero-video-icon-pause,
+  .hero-video-toggle[data-playing] .hero-video-icon-play {
+    display: none;
+  }
+
+  .hero-video-placeholder {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 5 / 3;
+    padding: 1.5rem;
+    border: 1px dashed var(--line-strong);
+    color: var(--fg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+    text-align: center;
   }
 </style>

@@ -1,0 +1,35 @@
+---
+import Check from '@lucide/astro/icons/check';
+import LockKeyhole from '@lucide/astro/icons/lock-keyhole';
+
+// Saved passwords peek: a saved connection's fields, the password masked and
+// stored encrypted on this computer. Decorative.
+const fields = [
+  { label: 'Host', value: 'db.internal:5432' },
+  { label: 'User', value: 'analytics' },
+] as const;
+---
+
+<div class="peek-panel w-[22rem] p-3">
+  <div class="grid grid-cols-2 gap-2">
+    {
+      fields.map((field) => (
+        <div class="flex flex-col gap-1">
+          <span class="text-fg-muted">{field.label}</span>
+          <span class="rounded-inset border border-line bg-ground px-2 py-1 font-mono">{field.value}</span>
+        </div>
+      ))
+    }
+    <div class="col-span-2 flex flex-col gap-1">
+      <span class="text-fg-muted">Password</span>
+      <span class="flex items-center gap-2 rounded-inset border border-line-strong bg-ground px-2 py-1">
+        <LockKeyhole class="size-3.5 text-fg-muted" />
+        <span class="grow font-mono tracking-[0.2em]">••••••••••••</span>
+      </span>
+    </div>
+  </div>
+  <p class="m-0 mt-2.5 flex items-center gap-1.5 text-fg-muted">
+    <Check class="size-3.5 text-signal" />
+    Saved encrypted on this computer
+  </p>
+</div>

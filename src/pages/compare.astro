@@ -1,0 +1,89 @@
+---
+import { getCollection } from 'astro:content';
+import CompareNote from '../components/compare/CompareNote.astro';
+import CompareOpener from '../components/compare/CompareOpener.astro';
+import CompareSources from '../components/compare/CompareSources.astro';
+import Closing from '../components/home/Closing.astro';
+import Container from '../components/ui/Container.astro';
+import Link from '../components/ui/Link.astro';
+import Section from '../components/ui/Section.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { compareData } from '../lib/compare/load';
+import { toDownloadData, type LaunchTips } from '../lib/home/download';
+import { homeData } from '../lib/home/load';
+import { latestRelease } from '../lib/release';
+import { downloadHref, featuresHref, repoUrl } from '../lib/site';
+
+// The compare page (spec 0011): an editor pane whose result is the sourced
+// comparison grid, then the checked line, the Sources list, one fair note per
+// competitor, links to Features and Download, and Home's closing download. Every
+// fact and note is in the HTML without JavaScript; the picker only hides tools.
+const [{ page, model }, release, home, tipEntries] = await Promise.all([
+  compareData,
+  latestRelease,
+  homeData,
+  getCollection('launchTips'),
+]);
+
+const self = model.tools.find((tool) => tool.self);
+const competitors = model.tools.filter((tool) => !tool.self);
+
+// One hiding rule per competitor (AC-11): the picker writes the hidden ids on the
+// wrapper, and every column cell, note and source entry carries `data-tool`.
+// Ids are file names the schema loaded, never anything from the URL.
+const hideCss = competitors
+  .map((tool) => `[data-compare-hide~="${tool.id}"] [data-tool="${tool.id}"] { display: none; }`)
+  .join('\n');
+
+const tips: LaunchTips = Object.fromEntries(
+  tipEntries
+    .filter((entry) => entry.id === 'macos' || entry.id === 'windows')
+    .map((entry) => [entry.id, { title: entry.data.title, steps: entry.data.steps, command: entry.data.command }]),
+);
+const { query, download, install, closing, hero } = home;
+---
+
+<BaseLayout title={page.meta.title} description={page.meta.description}>
+  <Fragment set:html={`<style>${hideCss}</style>`} />
+  <Section class="pt-10 pb-0 md:pt-16">
+    <Container>
+      <div class="flex flex-col gap-10" data-compare>
+      <CompareOpener copy={page} model={model} />
+
+      <CompareSources
+        sources={model.sources}
+        oldestChecked={model.oldestChecked}
+        issueUrl={`${repoUrl}/issues/new`}
+        copy={page}
+      />
+
+      <div class="flex flex-col gap-12">
+        {competitors.map((tool) => <CompareNote tool={tool} selfName={self?.name ?? ''} copy={page.notes} />)}
+      </div>
+
+      <p class="border-t border-line pt-8 text-body">
+        {page.links.lead}{' '}<Link href={featuresHref}>{page.links.features}</Link>
+        <span aria-hidden="true"> · </span>
+        <Link href={downloadHref}>{page.links.download}</Link>
+      </p>
+      </div>
+    </Container>
+  </Section>
+
+  <Closing
+    comment={closing.comment}
+    installLink={closing.install}
+    data={toDownloadData(release)}
+    copy={{ query, download, install, hero: { star: hero.star, allSystems: hero.allSystems } }}
+    tips={tips}
+  />
+</BaseLayout>
+
+<script>
+  // The one reveal (AC-2): the grid fades in as if the query just ran. Two frames,
+  // so the hidden start paints before the transition begins. Without JavaScript,
+  // or under reduced motion, base.css never hides it.
+  document.querySelectorAll<HTMLElement>('[data-compare-reveal]').forEach((grid) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => grid.setAttribute('data-revealed', '')));
+  });
+</script>

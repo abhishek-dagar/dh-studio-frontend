@@ -1,0 +1,25 @@
+---
+import PopupCard from '../../editor/PopupCard.astro';
+
+// Review before you commit: the staged changes, as the Review dialog in
+// review-diff.png lists them (row 2 price 29.50 to 27.00, three changes). Decorative.
+interface Props {
+  position: { readonly x: string; readonly y: string; readonly width: string };
+}
+
+const { position } = Astro.props;
+---
+
+<PopupCard position={position} class="benefit-callout">
+  <p class="m-0 flex items-center justify-between px-2 pt-1 pb-1.5 font-medium">
+    3 staged changes
+    <span class="font-mono font-normal"><span class="text-syntax-string">+0</span> <span class="text-syntax-keyword">~3</span> <span class="text-fg-muted">-0</span></span>
+  </p>
+  <div class="grid grid-cols-[auto_1fr] gap-x-3 border-t border-line px-2 pt-1.5 pb-1 font-mono">
+    <span class="text-fg-muted">price</span>
+    <span><span class="text-fg-muted line-through">29.50</span> <span class="text-fg-muted">→</span> 27.00</span>
+    <span class="text-fg-muted">stock</span>
+    <span><span class="text-fg-muted line-through">7</span> <span class="text-fg-muted">→</span> 12</span>
+  </div>
+  <p class="m-0 border-t border-line px-2 pt-1.5 pb-1 text-fg-muted">Nothing is written until Apply</p>
+</PopupCard>

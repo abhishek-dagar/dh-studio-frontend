@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diagramLayout, laneFor } from './engines';
+import { COMPACT_SHOWN, ENGINE_ICONS, compactSplit, diagramLayout, laneFor } from './engines';
 
 const keys = ['sqlite', 'postgresql', 'mongodb', 'documentdb', 'mysql', 'redis', 'duckdb', 'oracle'] as const;
 const rowsOf = (count: number) => keys.slice(0, count).map((icon) => ({ icon }));
@@ -47,6 +47,22 @@ describe('diagramLayout', () => {
     expect(anchors.slice(0, 2)).toEqual(['--hub-sqlite', '--engine-sqlite']);
   });
 
+  // The five real engines in engines.yaml order, DocumentDB folded under MongoDB (spec 0013, AC-5).
+  it('lays out the five real engines three left and two right, in the site order', () => {
+    const layout = diagramLayout(ENGINE_ICONS.map((icon) => ({ icon })));
+    expect(layout.rowsPerSide).toBe(3);
+    expect(layout.engines.filter((engine) => engine.side === 'left').map((engine) => engine.key)).toEqual([
+      'sqlite',
+      'mysql',
+      'mongodb',
+    ]);
+    expect(layout.engines.filter((engine) => engine.side === 'right').map((engine) => engine.key)).toEqual([
+      'postgresql',
+      'mariadb',
+    ]);
+    expect(layout.engines.map((engine) => engine.lane)).toEqual([0, 0, 1, 0, 0]);
+  });
+
   it('gives no engines for an empty list', () => {
     expect(diagramLayout([])).toEqual({ engines: [], rowsPerSide: 0 });
   });
@@ -55,5 +71,18 @@ describe('diagramLayout', () => {
 describe('laneFor', () => {
   it('steps out then back in on a side of four', () => {
     expect([0, 1, 2, 3].map((index) => laneFor(index, 4))).toEqual([0, 1, 1, 0]);
+  });
+});
+
+describe('compactSplit', () => {
+  it('shows the first three of the five real engines and folds the rest, in order', () => {
+    const split = compactSplit(ENGINE_ICONS);
+    expect(COMPACT_SHOWN).toBe(3);
+    expect(split.shown).toEqual(['sqlite', 'postgresql', 'mysql']);
+    expect(split.more).toEqual(['mariadb', 'mongodb']);
+  });
+
+  it('folds nothing when every engine fits', () => {
+    expect(compactSplit(['sqlite', 'postgresql'])).toEqual({ shown: ['sqlite', 'postgresql'], more: [] });
   });
 });

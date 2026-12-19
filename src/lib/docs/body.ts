@@ -17,7 +17,10 @@ export const MARKERS = [
 
 export type Marker = (typeof MARKERS)[number];
 
-export type Part = { readonly kind: 'html'; readonly html: string } | { readonly kind: 'block'; readonly name: Marker };
+/** A block part; `shot` names one of the guide's `shots` for a `{screenshot:<name>}` line (spec 0015). */
+export type Part =
+  | { readonly kind: 'html'; readonly html: string }
+  | { readonly kind: 'block'; readonly name: Marker; readonly shot?: string | undefined };
 
 export type Result<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
 
@@ -37,47 +40,64 @@ export const markerRulesFor = (id: string, screenshot: boolean): MarkerRules => 
   return { allowed: markers, required: markers };
 };
 
-const MARKER_LINE = /<p>\{([a-z][a-z0-9-]*)\}<\/p>/g;
+// `{name}`, or `{screenshot:<shot>}` for one of the guide's named pictures (spec 0015).
+const MARKER_LINE = /<p>\{([a-z][a-z0-9-]*)(?::([a-z][a-z0-9-]*))?\}<\/p>/g;
 
 const isMarker = (name: string): name is Marker => (MARKERS as readonly string[]).includes(name);
 
 /**
  * Splits the body at its marker lines (AC-7, AC-12). An unknown, repeated or
  * not allowed marker, or a missing required one, is an error the page turns
- * into a build failure naming the file.
+ * into a build failure naming the file. `shots` are the guide's named pictures
+ * (spec 0015): each must sit on its own `{screenshot:<name>}` line, exactly once.
  */
-export const splitGuide = (html: string, allowed: readonly Marker[], required: readonly Marker[]): Result<readonly Part[]> => {
-  const found = [...html.matchAll(MARKER_LINE)];
-  const names = found.map((match) => match[1] ?? '');
+export const splitGuide = (
+  html: string,
+  allowed: readonly Marker[],
+  required: readonly Marker[],
+  shots: readonly string[] = [],
+): Result<readonly Part[]> => {
+  const found = [...html.matchAll(MARKER_LINE)].map((match) => ({
+    start: match.index ?? 0,
+    end: (match.index ?? 0) + match[0].length,
+    name: match[1] ?? '',
+    shot: match[2],
+  }));
+  const token = (marker: { readonly name: string; readonly shot?: string | undefined }): string =>
+    marker.shot === undefined ? marker.name : `${marker.name}:${marker.shot}`;
+  const plain = found.filter((marker) => marker.shot === undefined).map((marker) => marker.name);
+  const named = found.flatMap((marker) => (marker.shot === undefined ? [] : [marker.shot]));
+  const tokens = found.map(token);
 
-  const unknown = names.find((name) => !isMarker(name));
-  if (unknown !== undefined) return { ok: false, error: `has an unknown marker {${unknown}}` };
+  const unknown = found.find((marker) => !isMarker(marker.name) || (marker.shot !== undefined && marker.name !== 'screenshot'));
+  if (unknown !== undefined) return { ok: false, error: `has an unknown marker {${token(unknown)}}` };
 
-  const repeated = names.find((name, index) => names.indexOf(name) !== index);
+  const repeated = tokens.find((name, index) => tokens.indexOf(name) !== index);
   if (repeated !== undefined) return { ok: false, error: `has {${repeated}} more than once` };
 
-  const outside = names.find((name) => !(allowed as readonly string[]).includes(name));
+  const stray = named.find((shot) => !shots.includes(shot));
+  if (stray !== undefined) return { ok: false, error: `has {screenshot:${stray}}, but its \`shots\` has no "${stray}"` };
+
+  const outside = plain.find((name) => !(allowed as readonly string[]).includes(name));
   if (outside !== undefined) {
     const may = allowed.length === 0 ? 'no markers' : allowed.map((name) => `{${name}}`).join(', ');
     return { ok: false, error: `has {${outside}}, which is not allowed here (this guide may hold ${may})` };
   }
 
-  const missing = required.find((name) => !names.includes(name));
+  const missing = required.find((name) => !plain.includes(name));
   if (missing !== undefined) return { ok: false, error: `needs a line holding only {${missing}}` };
 
+  const unplaced = shots.find((shot) => !named.includes(shot));
+  if (unplaced !== undefined) return { ok: false, error: `needs a line holding only {screenshot:${unplaced}}` };
+
   // The HTML before each marker, then after the last one; blank chunks are dropped.
-  const blocks = found.map((match) => ({
-    start: match.index ?? 0,
-    end: (match.index ?? 0) + match[0].length,
-    name: match[1] as Marker,
-  }));
-  const starts = [0, ...blocks.map((block) => block.end)];
+  const starts = [0, ...found.map((marker) => marker.end)];
   const parts = starts.flatMap((from, index): Part[] => {
-    const block = blocks[index];
+    const block = found[index];
     const chunk = html.slice(from, block?.start ?? html.length);
     return [
       ...(chunk.trim() === '' ? [] : [{ kind: 'html' as const, html: chunk }]),
-      ...(block === undefined ? [] : [{ kind: 'block' as const, name: block.name }]),
+      ...(block === undefined ? [] : [{ kind: 'block' as const, name: block.name as Marker, shot: block.shot }]),
     ];
   });
   return { ok: true, value: parts };

@@ -2,9 +2,9 @@
 title: Connect to Amazon DocumentDB
 description: Connect DH Studio to an Amazon DocumentDB cluster with TLS and the Amazon CA bundle, directly or through an SSH tunnel.
 sidebarLabel: Amazon DocumentDB
-order: 4
+order: 5
 appVersion: 0.5.6
-updated: 2026-10-16
+updated: 2026-12-17
 screenshot: true
 screenshotAlt: DH Studio's new connection form for Amazon DocumentDB on the Connection tab, filled in with the name Shop, host docdb.example.com, port 27017, user app and a hidden password, with auth source admin and replica set rs0.
 ---

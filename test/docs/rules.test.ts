@@ -100,3 +100,29 @@ describe('docsPages', () => {
     expect([...docsPages(['install'], [{ id: 'install/macos' }])]).toEqual(['/docs/', '/docs/install/', '/docs/install/macos/']);
   });
 });
+
+describe('shots (spec 0015)', () => {
+  const editing = (extra: Partial<GuideFacts>): GuideFacts => facts('app/editing', { order: 9, ...extra });
+
+  it('allows shots in app guides', () => {
+    const problems = docsProblems([editing({ shots: { 'edit-cell': 'An editor' } })], GROUPS, []);
+    expect(problems.filter((problem) => problem.includes('app/editing'))).toEqual([]);
+  });
+
+  it('refuses shots in an install guide', () => {
+    const problems = docsProblems([facts('install/macos', { shots: { a: 'A' } })], GROUPS, []);
+    expect(problems).toContainEqual('src/content/docs/install/macos.md sets `shots`, which only connect and app guides may set');
+  });
+
+  it('refuses a shot named light', () => {
+    const problems = docsProblems([editing({ shots: { light: 'A' } })], GROUPS, []);
+    expect(problems).toContainEqual(
+      'src/content/docs/app/editing.md names a shot "light", which would clash with the light file of its main picture',
+    );
+  });
+
+  it('refuses the same alt twice in one guide', () => {
+    const problems = docsProblems([editing({ screenshot: true, screenshotAlt: 'Same', shots: { a: 'Same' } })], GROUPS, []);
+    expect(problems).toContainEqual('src/content/docs/app/editing.md uses the same alt text for two of its pictures');
+  });
+});

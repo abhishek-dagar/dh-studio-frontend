@@ -6,12 +6,13 @@ import { Picture } from 'astro:assets';
 // flat on the page: no tilt, no fade, no glass. It is the positioned parent the
 // PopupCards float over. The title bar is decorative, so the `alt` carries the
 // meaning. `bare` drops the frame and title bar for a capture that already
-// holds its own window and shadow.
+// holds its own window and shadow. Without `image`, the `body` slot fills the
+// window instead, for a recording (spec 0014, AC-8).
 interface Props {
-  image: ImageMetadata;
+  image?: ImageMetadata | undefined;
   /** The same capture in the light theme; the window shows the one that matches the site theme. */
   imageLight?: ImageMetadata | undefined;
-  alt: string;
+  alt?: string;
   title: string;
   /** The capture already shows its own window, so no frame or title bar is drawn. */
   bare?: boolean;
@@ -22,7 +23,7 @@ interface Props {
   class?: string;
 }
 
-const { image, imageLight, alt, title, bare = false, eager = false, sizes = '(min-width: 72rem) 72rem, 100vw', class: className } = Astro.props;
+const { image, imageLight, alt = '', title, bare = false, eager = false, sizes = '(min-width: 72rem) 72rem, 100vw', class: className } = Astro.props;
 ---
 
 <figure class:list={[bare ? 'window-shot' : 'window', className]}>
@@ -40,7 +41,9 @@ const { image, imageLight, alt, title, bare = false, eager = false, sizes = '(mi
     )
   }
   <div class="window-body">
+    <slot name="body" />
     {
+      image !== undefined &&
       [{ src: image, theme: imageLight === undefined ? undefined : 'dark' }, ...(imageLight === undefined ? [] : [{ src: imageLight, theme: 'light' }])].map(
         (shot) => (
           <Picture

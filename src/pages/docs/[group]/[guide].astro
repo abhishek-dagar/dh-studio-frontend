@@ -14,11 +14,14 @@ import ShortcutsBlock from '../../../components/docs/ShortcutsBlock.astro';
 import SectionIndexed from '../../../components/ui/SectionIndexed.astro';
 import DocsLayout from '../../../layouts/DocsLayout.astro';
 import { markerRulesFor, splitGuide } from '../../../lib/docs/body';
+import { fillTokens } from '../../../lib/engines/list';
+import { allEngines } from '../../../lib/engines/load';
 import { guideFile, loadDocs, toGuide, type DocsEntry } from '../../../lib/docs/load';
 import { docsCrumbs, findBranch, groupHref, guideGroup, guideHref, guideSlug, neighbors } from '../../../lib/docs/nav';
 import { staleWarning } from '../../../lib/docs/stale';
 import { toDownloadData, type LaunchTip } from '../../../lib/home/download';
 import { osName } from '../../../lib/home/format';
+import { homeData } from '../../../lib/home/load';
 import { latestRelease } from '../../../lib/release';
 import { siteOrigin, SITE_NAME } from '../../../lib/seo/config';
 import { breadcrumbLd, techArticleLd } from '../../../lib/seo/ld';
@@ -53,26 +56,30 @@ interface Props {
 const { entry } = Astro.props;
 const file = guideFile(entry);
 
-const [docs, release, home, privacy, tipEntries, shortcuts] = await Promise.all([
+const [docs, release, home, privacy, tipEntries, shortcuts, engines] = await Promise.all([
   loadDocs(),
   latestRelease,
-  getEntry('home', 'home'),
+  homeData,
   getEntry('privacy', 'privacy'),
   getCollection('launchTips'),
   getEntry('shortcuts', 'shortcuts'),
+  allEngines,
 ]);
-if (home === undefined) throw new Error('[docs] No "home" entry in src/content/home/home.yaml, which holds the install and download copy.');
 
 const branch = findBranch(docs.tree, guideGroup(entry.id));
 if (branch === undefined) throw new Error(`[docs] ${file} is in no docsIndex group (spec 0009, AC-12).`);
 const { group } = branch;
 const guide = toGuide(entry);
 const { page, search } = docs.index;
-const { title, description, appVersion, updated, os, requirements, screenshotAlt } = entry.data;
+const { title, description, appVersion, updated, os, requirements, screenshotAlt, shots } = entry.data;
 
-// The body, split at its marker lines (AC-7, AC-12).
+// The body with its engine tokens filled from src/content/engines/engines.yaml, as
+// <a> links (spec 0013, AC-7, AC-8). Astro 7 renders Markdown with Sätteri, so this
+// runs on the rendered HTML instead of in a remark plugin. Then it is split at its
+// marker lines (AC-7, AC-12).
+const html = fillTokens(entry.rendered?.html ?? '', engines, { markdown: false, where: file });
 const rules = markerRulesFor(entry.id, entry.data.screenshot);
-const body = splitGuide(entry.rendered?.html ?? '', rules.allowed, rules.required);
+const body = splitGuide(html, rules.allowed, rules.required, Object.keys(shots ?? {}));
 if (!body.ok) throw new Error(`[docs] ${file} ${body.error} (spec 0009, AC-12).`);
 const blocks = new Set(body.value.flatMap((part) => (part.kind === 'block' ? [part.name] : [])));
 
@@ -131,14 +138,16 @@ const data = toDownloadData(release);
             part.kind === 'html' ? (
               <div class="docs-prose" set:html={part.html} />
             ) : part.name === 'downloads' && os !== undefined ? (
-              <DownloadsBlock os={os} data={data} copy={home.data.download} />
+              <DownloadsBlock os={os} data={data} copy={home.download} />
             ) : part.name === 'install-command' && os !== undefined ? (
-              <InstallBlock os={os} copy={home.data.install} />
+              <InstallBlock os={os} copy={home.install} />
             ) : part.name === 'launch-tip' && tip !== undefined ? (
               <LaunchTipBlock tip={tip} />
             ) : part.name === 'requirements' && requirements !== undefined && os !== undefined ? (
               <RequirementsBlock rows={requirements} system={osName(os)} />
-            ) : part.name === 'screenshot' && screenshotAlt !== undefined ? (
+            ) : part.name === 'screenshot' && part.shot !== undefined && shots?.[part.shot] !== undefined ? (
+              <ScreenshotBlock id={entry.id} shot={part.shot} alt={shots[part.shot]} />
+            ) : part.name === 'screenshot' && part.shot === undefined && screenshotAlt !== undefined ? (
               <ScreenshotBlock id={entry.id} alt={screenshotAlt} />
             ) : part.name === 'data-files' && privacy !== undefined ? (
               <DataFilesBlock files={privacy.data.files} />

@@ -4,7 +4,7 @@
 docsIndex:
   meta:
     title: Docs · DH Studio
-    description: Guides for DH Studio. Install it on macOS, Windows or Linux, connect to SQLite, PostgreSQL or MongoDB, and learn the shortcuts.
+    description: Install DH Studio on macOS, Windows or Linux, connect to {engines:or}, and learn the shortcuts.
 
   # The editor pane that opens /docs/. `comment` is the page's h1, after the `--` marker.
   opener:
@@ -24,10 +24,8 @@ docsIndex:
         - { label: Linux, href: /docs/install/linux/ }
     - title: Connect
       text: Add your first connection and learn what each field in the form means.
-      links:
-        - { label: SQLite, href: /docs/connect/sqlite/ }
-        - { label: PostgreSQL, href: /docs/connect/postgresql/ }
-        - { label: MongoDB, href: /docs/connect/mongodb/ }
+      # One link per engine guide, from src/content/engines/engines.yaml (spec 0013).
+      engineGuides: true
     - title: Learn the shortcuts
       text: Run queries, open the command palette and save without reaching for the mouse.
       links:
@@ -45,7 +43,7 @@ docsIndex:
       order: 2
     - key: app
       label: Using the app
-      description: Keyboard shortcuts, where DH Studio keeps your data, and how updates work.
+      description: Editing and reviewing data, the AI assistant, keyboard shortcuts, where DH Studio keeps your data, and how updates work.
       order: 3
 
   # The search box at the top of the sidebar and on /docs/.

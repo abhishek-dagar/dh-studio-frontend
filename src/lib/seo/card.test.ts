@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { v055Live } from '../release/v0.5.5.fixture';
-import { cardModel, cardTree, sqlTokens, type CardNode } from './card';
+import { CARD_LIMITS, cardModel, cardTree, sqlTokens, type CardNode } from './card';
 import { fallback } from './seo.fixture';
 
 const copy = { comment: 'Every database, on one quiet desk.', query: "select a from t where b = 'c';", row: 'one row', alt: 'Card' };
@@ -10,6 +10,17 @@ const texts = (node: CardNode): readonly string[] => {
   if (children === undefined) return [];
   return typeof children === 'string' ? [children] : children.flatMap(texts);
 };
+
+describe('CARD_LIMITS', () => {
+  // The six engine row (spec 0012, AC-7) and its named fallback both fit the cap.
+  it.each(['SQLite, PostgreSQL, MySQL, MariaDB, MongoDB, DocumentDB', 'SQLite, Postgres, MySQL, MariaDB, MongoDB, DocumentDB'])(
+    'lets the row %s fit',
+    (row) => {
+      expect(CARD_LIMITS.row).toBe(56);
+      expect(row.length).toBeLessThanOrEqual(CARD_LIMITS.row);
+    },
+  );
+});
 
 describe('cardModel', () => {
   it('shows the prefixed version when live', () => {

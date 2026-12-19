@@ -1,0 +1,40 @@
+---
+import PopupCard from '../../editor/PopupCard.astro';
+
+// See what your queries do: the costliest steps of the plan in explain-plan.png,
+// with its real costs. Decorative.
+interface Props {
+  position: { readonly x: string; readonly y: string; readonly width: string };
+}
+
+const { position } = Astro.props;
+
+const steps = [
+  { name: 'Sort', cost: 32.23 },
+  { name: 'Aggregate', cost: 25.98 },
+  { name: 'Nested Loop', cost: 23.58 },
+  { name: 'Hash Join', cost: 13.58 },
+  { name: 'Seq Scan', cost: 7.01 },
+] as const;
+const most = Math.max(...steps.map((step) => step.cost));
+---
+
+<PopupCard position={position} class="benefit-callout">
+  <p class="m-0 flex items-center justify-between px-2 pt-1 pb-1.5 font-medium">
+    Where the time goes
+    <span class="font-normal text-fg-muted">cost</span>
+  </p>
+  <ul class="m-0 flex list-none flex-col gap-1 border-t border-line p-0 px-2 pt-1.5 pb-1">
+    {
+      steps.map((step) => (
+        <li class="grid grid-cols-[6.5em_1fr_3em] items-center gap-2">
+          <span class="truncate">{step.name}</span>
+          <span class="h-1.5 rounded-pill bg-wash">
+            <span class="block h-full rounded-pill bg-line-strong" style={`width: ${(step.cost / most) * 100}%`} />
+          </span>
+          <span class="text-right font-mono">{step.cost.toFixed(2)}</span>
+        </li>
+      ))
+    }
+  </ul>
+</PopupCard>
